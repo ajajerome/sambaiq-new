@@ -795,14 +795,16 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
               </Text>
             </View>
             
+            {/* 1. SVG PITCH (bottom layer) */}
+            {renderFootballPitch()}
+            
+            {/* 2. DRAWING CANVAS (overlay on top) */}
             <DrawingCanvas
               width={PITCH_WIDTH}
               height={PITCH_HEIGHT}
               onDrawingComplete={handleDrawingComplete}
               disabled={gameState !== 'drawing'}
-            >
-              {renderFootballPitch()}
-            </DrawingCanvas>
+            />
           </View>
 
           {/* Controls */}
@@ -984,11 +986,11 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   pitchContainer: {
-    flex: 1,
-    // Remove centering - canvas should fill entire container
-    alignItems: 'stretch',
-    justifyContent: 'flex-start',
-    overflow: 'hidden',
+    width: PITCH_WIDTH,
+    height: PITCH_HEIGHT,
+    position: 'relative',
+    alignSelf: 'center',
+    marginVertical: 20,
   },
   controlsContainer: {
     flexDirection: 'row',

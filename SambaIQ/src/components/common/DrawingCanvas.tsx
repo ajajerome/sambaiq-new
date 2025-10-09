@@ -14,15 +14,13 @@ interface DrawingCanvasProps {
   height: number;
   onDrawingComplete: (path: string, type: 'line' | 'circle' | 'arrow') => void;
   disabled?: boolean;
-  children?: React.ReactNode;
 }
 
 const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   width,
   height,
   onDrawingComplete,
-  disabled = false,
-  children
+  disabled = false
 }) => {
   const [currentPath, setCurrentPath] = useState<string>('');
   const [isDrawing, setIsDrawing] = useState(false);
@@ -144,21 +142,20 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
 
   return (
     <View 
-      style={[styles.container, { width, height }]} 
+      style={[styles.overlay, { width, height }]} 
       {...panResponder.panHandlers}
       onLayout={(event) => {
         const { width: w, height: h } = event.nativeEvent.layout;
         console.log('🎨 DrawingCanvas onLayout:', { width: w, height: h, expectedWidth: width, expectedHeight: height });
       }}
     >
+      {/* SVG for drawing path only */}
       <Svg 
         width={width} 
         height={height} 
         style={StyleSheet.absoluteFillObject}
         pointerEvents="none"
       >
-        {children}
-        
         {/* Current drawing path */}
         {currentPath && (
           <Path
@@ -191,16 +188,17 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
 };
 
 const styles = StyleSheet.create({
-  container: {
-    // Fill entire parent container
-    flex: 1,
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
     // DEBUG: Visa canvas bounds
     backgroundColor: 'rgba(255, 0, 0, 0.1)',
     borderWidth: 2,
     borderColor: 'red',
     borderStyle: 'dashed',
-    // Ensure canvas can capture all touch events
-    zIndex: 1000,
+    // Ensure canvas is on top and captures all touch events
+    zIndex: 100,
   },
 });
 
