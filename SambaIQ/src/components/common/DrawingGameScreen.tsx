@@ -488,75 +488,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       />
       
       {/* ==== TOP GOAL (OPPONENT'S GOAL) ==== */}
-      {/* Goal net background - extends above the goal line */}
-      <Rect
-        x={PITCH_WIDTH * 0.35}
-        y={PITCH_HEIGHT * 0.02}
-        width={PITCH_WIDTH * 0.30}
-        height={PITCH_HEIGHT * 0.04}
-        fill="rgba(0, 0, 0, 0.4)"
-      />
-      
-      {/* Net pattern - vertical lines */}
-      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-        <Line
-          key={`top-net-v-${i}`}
-          x1={PITCH_WIDTH * (0.35 + i * 0.05)}
-          y1={PITCH_HEIGHT * 0.02}
-          x2={PITCH_WIDTH * (0.35 + i * 0.05)}
-          y2={PITCH_HEIGHT * 0.06}
-          stroke="rgba(255, 255, 255, 0.2)"
-          strokeWidth={0.5}
-        />
-      ))}
-      {/* Net pattern - horizontal lines */}
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-        <Line
-          key={`top-net-h-${i}`}
-          x1={PITCH_WIDTH * 0.35}
-          y1={PITCH_HEIGHT * (0.02 + i * 0.005)}
-          x2={PITCH_WIDTH * 0.65}
-          y2={PITCH_HEIGHT * (0.02 + i * 0.005)}
-          stroke="rgba(255, 255, 255, 0.2)"
-          strokeWidth={0.5}
-        />
-      ))}
-      
-      {/* Left goal post */}
-      <Rect
-        x={PITCH_WIDTH * 0.35 - 3}
-        y={PITCH_HEIGHT * 0.02}
-        width={6}
-        height={PITCH_HEIGHT * 0.04}
-        fill="#FFFFFF"
-        rx={3}
-      />
-      <Rect
-        x={PITCH_WIDTH * 0.35 - 2}
-        y={PITCH_HEIGHT * 0.02}
-        width={2}
-        height={PITCH_HEIGHT * 0.04}
-        fill="rgba(255, 255, 255, 0.5)"
-      />
-      
-      {/* Right goal post */}
-      <Rect
-        x={PITCH_WIDTH * 0.65 - 3}
-        y={PITCH_HEIGHT * 0.02}
-        width={6}
-        height={PITCH_HEIGHT * 0.04}
-        fill="#FFFFFF"
-        rx={3}
-      />
-      <Rect
-        x={PITCH_WIDTH * 0.65 + 1}
-        y={PITCH_HEIGHT * 0.02}
-        width={2}
-        height={PITCH_HEIGHT * 0.04}
-        fill="rgba(255, 255, 255, 0.5)"
-      />
-      
-      {/* Crossbar - on the goal line */}
+      {/* Crossbar - at the goal line (top of goal) */}
       <Rect
         x={PITCH_WIDTH * 0.35 - 3}
         y={PITCH_HEIGHT * 0.06 - 3}
@@ -566,14 +498,82 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         rx={3}
       />
       
+      {/* Goal net background - extends DOWNWARD into pitch (rotated 180°) */}
+      <Rect
+        x={PITCH_WIDTH * 0.35}
+        y={PITCH_HEIGHT * 0.06}
+        width={PITCH_WIDTH * 0.30}
+        height={PITCH_HEIGHT * 0.04}
+        fill="rgba(0, 0, 0, 0.5)"
+      />
+      
+      {/* Net pattern - vertical lines extending downward */}
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        <Line
+          key={`top-net-v-${i}`}
+          x1={PITCH_WIDTH * (0.35 + i * 0.05)}
+          y1={PITCH_HEIGHT * 0.06}
+          x2={PITCH_WIDTH * (0.35 + i * 0.05)}
+          y2={PITCH_HEIGHT * 0.10}
+          stroke="rgba(255, 255, 255, 0.3)"
+          strokeWidth={0.8}
+        />
+      ))}
+      {/* Net pattern - horizontal lines */}
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+        <Line
+          key={`top-net-h-${i}`}
+          x1={PITCH_WIDTH * 0.35}
+          y1={PITCH_HEIGHT * (0.06 + i * 0.005)}
+          x2={PITCH_WIDTH * 0.65}
+          y2={PITCH_HEIGHT * (0.06 + i * 0.005)}
+          stroke="rgba(255, 255, 255, 0.3)"
+          strokeWidth={0.8}
+        />
+      ))}
+      
+      {/* Left goal post - extends downward from crossbar */}
+      <Rect
+        x={PITCH_WIDTH * 0.35 - 3}
+        y={PITCH_HEIGHT * 0.06}
+        width={6}
+        height={PITCH_HEIGHT * 0.04}
+        fill="#FFFFFF"
+        rx={3}
+      />
+      <Rect
+        x={PITCH_WIDTH * 0.35 - 2}
+        y={PITCH_HEIGHT * 0.06}
+        width={2}
+        height={PITCH_HEIGHT * 0.04}
+        fill="rgba(255, 255, 255, 0.6)"
+      />
+      
+      {/* Right goal post - extends downward from crossbar */}
+      <Rect
+        x={PITCH_WIDTH * 0.65 - 3}
+        y={PITCH_HEIGHT * 0.06}
+        width={6}
+        height={PITCH_HEIGHT * 0.04}
+        fill="#FFFFFF"
+        rx={3}
+      />
+      <Rect
+        x={PITCH_WIDTH * 0.65 + 1}
+        y={PITCH_HEIGHT * 0.06}
+        width={2}
+        height={PITCH_HEIGHT * 0.04}
+        fill="rgba(255, 255, 255, 0.6)"
+      />
+      
       {/* ==== BOTTOM GOAL (YOUR GOAL) ==== */}
-      {/* Goal net background - extends below the goal line */}
+      {/* Goal net background - BEHIND goal line (outside pitch) - drawn FIRST so posts appear in front */}
       <Rect
         x={PITCH_WIDTH * 0.35}
         y={PITCH_HEIGHT * 0.94}
         width={PITCH_WIDTH * 0.30}
         height={PITCH_HEIGHT * 0.04}
-        fill="rgba(0, 0, 0, 0.4)"
+        fill="rgba(0, 0, 0, 0.5)"
       />
       
       {/* Net pattern - vertical lines */}
@@ -584,8 +584,8 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
           y1={PITCH_HEIGHT * 0.94}
           x2={PITCH_WIDTH * (0.35 + i * 0.05)}
           y2={PITCH_HEIGHT * 0.98}
-          stroke="rgba(255, 255, 255, 0.2)"
-          strokeWidth={0.5}
+          stroke="rgba(255, 255, 255, 0.3)"
+          strokeWidth={0.8}
         />
       ))}
       {/* Net pattern - horizontal lines */}
@@ -596,12 +596,12 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
           y1={PITCH_HEIGHT * (0.94 + i * 0.005)}
           x2={PITCH_WIDTH * 0.65}
           y2={PITCH_HEIGHT * (0.94 + i * 0.005)}
-          stroke="rgba(255, 255, 255, 0.2)"
-          strokeWidth={0.5}
+          stroke="rgba(255, 255, 255, 0.3)"
+          strokeWidth={0.8}
         />
       ))}
       
-      {/* Left goal post */}
+      {/* Left goal post - drawn ON TOP of net */}
       <Rect
         x={PITCH_WIDTH * 0.35 - 3}
         y={PITCH_HEIGHT * 0.94}
@@ -615,10 +615,10 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         y={PITCH_HEIGHT * 0.94}
         width={2}
         height={PITCH_HEIGHT * 0.04}
-        fill="rgba(255, 255, 255, 0.5)"
+        fill="rgba(255, 255, 255, 0.6)"
       />
       
-      {/* Right goal post */}
+      {/* Right goal post - drawn ON TOP of net */}
       <Rect
         x={PITCH_WIDTH * 0.65 - 3}
         y={PITCH_HEIGHT * 0.94}
@@ -632,10 +632,10 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         y={PITCH_HEIGHT * 0.94}
         width={2}
         height={PITCH_HEIGHT * 0.04}
-        fill="rgba(255, 255, 255, 0.5)"
+        fill="rgba(255, 255, 255, 0.6)"
       />
       
-      {/* Crossbar - on the goal line */}
+      {/* Crossbar - at the goal line, drawn ON TOP */}
       <Rect
         x={PITCH_WIDTH * 0.35 - 3}
         y={PITCH_HEIGHT * 0.94 - 3}
