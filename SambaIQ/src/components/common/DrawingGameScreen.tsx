@@ -43,7 +43,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   };
 
   const handleDrawingComplete = (path: string, type: 'line' | 'circle' | 'arrow') => {
-    console.log('Drawing completed:', { path, type });
+    // ✅ PRODUCTION FIX: Debug logging removed
     
     // Add the new drawing to our collection
     setDrawnPaths(prev => [...prev, { path, type }]);

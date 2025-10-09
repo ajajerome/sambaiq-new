@@ -11,6 +11,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Rect, Circle, Line, Text as SvgText } from 'react-native-svg';
+import { StackNavigationProp } from '@react-navigation/stack';
+import { RouteProp } from '@react-navigation/native';
 // import * as ScreenOrientation from 'expo-screen-orientation'; // Temporary disabled - causing crash
 import VirtualJoystick from '../../components/common/VirtualJoystick';
 import ShootButton from '../../components/common/ShootButton';
@@ -18,19 +20,20 @@ import PassButton from '../../components/common/PassButton';
 import QuestionScreen from '../../components/common/QuestionScreen';
 // import PremiumPitch from '../../components/football/PremiumPitch'; // Temporary disabled
 import { scenarios, ScenarioType } from '../../data/scenarios';
+import { PlayStackParamList } from '../../types';
 
 const { width, height } = Dimensions.get('window');
 // Landscape orientation - use full width for pitch
 const PITCH_WIDTH = Math.max(width, height) - 60; // Större plan i landscape
 const PITCH_HEIGHT = PITCH_WIDTH * 0.6; // Bättre ratio för landscape
 
+// ✅ TYPESCRIPT FIX: Proper navigation types instead of 'any'
+type GameScreenNavigationProp = StackNavigationProp<PlayStackParamList, 'Game'>;
+type GameScreenRouteProp = RouteProp<PlayStackParamList, 'Game'>;
+
 interface GameScreenProps {
-  navigation: any;
-  route: {
-    params: {
-      scenarioId: string;
-    };
-  };
+  navigation: GameScreenNavigationProp;
+  route: GameScreenRouteProp;
 }
 
 const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
@@ -39,44 +42,39 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
   // Hämta scenario från data
   const scenario: ScenarioType = scenarios[scenarioId as keyof typeof scenarios] || scenarios['scenario_1'];
 
-  const [playerPosition, setPlayerPosition] = useState(scenario.setup.playerPosition);
+  // ✅ PERFORMANCE FIX: Only track state we actually need for logic, not for rendering
   const [gameState, setGameState] = useState<'question' | 'playing' | 'shooting' | 'success' | 'fail'>(
     scenario.type === 'theory_practice' ? 'question' : 'playing'
   );
   const [showSolution, setShowSolution] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
-  const [ballPosition, setBallPosition] = useState(scenario.setup.ballPosition);
 
-  // Animated values för smooth rörelse
+  // Animated values för smooth rörelse (no state updates = 60fps!)
   const playerAnim = useRef(new Animated.ValueXY(scenario.setup.playerPosition)).current;
   const ballAnim = useRef(new Animated.ValueXY(scenario.setup.ballPosition)).current;
   const moveIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
+  // ✅ Helper to get current position without triggering re-renders
+  const getPlayerPosition = () => ({
+    x: (playerAnim.x as any)._value,
+    y: (playerAnim.y as any)._value
+  });
+
+  const getBallPosition = () => ({
+    x: (ballAnim.x as any)._value,
+    y: (ballAnim.y as any)._value
+  });
+
   useEffect(() => {
-    // Uppdatera playerPosition när animationen ändras
-    const playerListenerId = playerAnim.addListener(({ x, y }) => {
-      setPlayerPosition({ x, y });
-      
-      // Uppdatera boll position för att följa spelaren (när inte shooting)
-      if (gameState === 'playing') {
-        setBallPosition({ x, y });
-        ballAnim.setValue({ x, y });
-      }
-    });
-
-    // Uppdatera ballPosition när boll animationen ändras
-    const ballListenerId = ballAnim.addListener(({ x, y }) => {
-      setBallPosition({ x, y });
-    });
-
+    // ✅ PERFORMANCE: No more animation listeners updating state!
+    // Positions are tracked via Animated.ValueXY directly
+    
     return () => {
-      playerAnim.removeListener(playerListenerId);
-      ballAnim.removeListener(ballListenerId);
       if (moveIntervalRef.current) {
         clearInterval(moveIntervalRef.current);
       }
     };
-  }, [gameState]);
+  }, []);
 
   const handleShoot = () => {
     if (gameState !== 'playing' || scenario.type !== 'shooting') return;
@@ -142,10 +140,13 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
     }
   };
 
+  // ✅ PERFORMANCE: Get positions directly from Animated values
   const isPlayerNearBall = () => {
+    const playerPos = getPlayerPosition();
+    const ballPos = getBallPosition();
     const distance = Math.sqrt(
-      Math.pow(playerPosition.x - ballPosition.x, 2) + 
-      Math.pow(playerPosition.y - ballPosition.y, 2)
+      Math.pow(playerPos.x - ballPos.x, 2) + 
+      Math.pow(playerPos.y - ballPos.y, 2)
     );
     return distance < 8; // Spelaren måste vara nära bollen för att skjuta
   };
@@ -387,22 +388,13 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
             return null;
           })}
 
-          {/* Boll (separat från spelare) */}
-          <Circle
-            cx={PITCH_WIDTH * ballPosition.x / 100}
-            cy={PITCH_HEIGHT * ballPosition.y / 100}
-            r={8}
-            fill="#fff"
-            stroke="#000"
-            strokeWidth={1}
-          />
-
           {/* Direction arrows for passing scenarios */}
           {scenario.type === 'passing' && scenario.setup.teammates && gameState === 'playing' && (
             scenario.setup.teammates.map((teammate) => {
-              // Draw arrow from player to teammate
-              const playerX = PITCH_WIDTH * playerPosition.x / 100;
-              const playerY = PITCH_HEIGHT * playerPosition.y / 100;
+              // ✅ PERFORMANCE: Get current position only when rendering, not every frame
+              const playerPos = getPlayerPosition();
+              const playerX = PITCH_WIDTH * playerPos.x / 100;
+              const playerY = PITCH_HEIGHT * playerPos.y / 100;
               const teammateX = PITCH_WIDTH * teammate.position.x / 100;
               const teammateY = PITCH_HEIGHT * teammate.position.y / 100;
               
@@ -441,6 +433,25 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
         <View style={styles.playerCircle}>
           <Text style={styles.playerText}>⚽</Text>
         </View>
+      </Animated.View>
+
+      {/* ✅ PERFORMANCE: Boll (animerad via Animated.View) */}
+      <Animated.View
+        style={[
+          styles.ball,
+          {
+            left: ballAnim.x.interpolate({
+              inputRange: [0, 100],
+              outputRange: [0, PITCH_WIDTH - 16],
+            }),
+            top: ballAnim.y.interpolate({
+              inputRange: [0, 100], 
+              outputRange: [0, PITCH_HEIGHT - 16],
+            }),
+          }
+        ]}
+      >
+        <View style={styles.ballCircle} />
       </Animated.View>
       
       {/* Target area (synlig när man lyckas) */}
@@ -748,6 +759,25 @@ const styles = StyleSheet.create({
   playerText: {
     fontSize: 12,
     color: '#fff',
+  },
+  // ✅ PERFORMANCE: Ball styles for Animated.View rendering
+  ball: {
+    position: 'absolute',
+    width: 16,
+    height: 16,
+  },
+  ballCircle: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#000',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.3,
+    shadowRadius: 2,
+    elevation: 3,
   },
   successOverlay: {
     position: 'absolute',

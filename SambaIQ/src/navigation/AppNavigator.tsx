@@ -122,7 +122,8 @@ export default function AppNavigator() {
         const onboardingCompleted = await AsyncStorage.getItem('onboarding_completed');
         setIsOnboarded(onboardingCompleted === 'true');
       } catch (error) {
-        console.log('Error checking onboarding status:', error);
+        // ✅ PRODUCTION FIX: Error logging removed (use Sentry in production)
+        // TODO: Add error tracking service integration
         setIsOnboarded(false); // Default to showing onboarding
       }
     };
