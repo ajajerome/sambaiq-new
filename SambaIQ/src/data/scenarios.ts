@@ -3,7 +3,7 @@ export const scenarios = {
   'scenario_1': {
     id: 'scenario_1',
     title: 'Ditt Första Mål',
-    description: 'Du har bollen framför målet. Målvakten är på fel sida. Styr nära bollen och skjut mot det tomma hörnet!',
+    description: 'Du har bollen framför målet. Skjut rakt in i målet!',
     ageGroup: '7-9',
     difficulty: 1,
     xp: 50,
@@ -11,16 +11,16 @@ export const scenarios = {
     setup: {
       playerPosition: { x: 50, y: 20 },  // Spelaren framför motståndarens mål
       ballPosition: { x: 50, y: 20 },
-      goalkeeperPosition: { x: 40, y: 5 },  // Målvakten på vänster sida av målet
-      targetArea: { x: 60, y: 5, radius: 8 },  // Höger hörn av målet (målet är 35-65%, center 50%)
+      goalkeeperPosition: { x: 40, y: 5 },  // Målvakten på vänster sida
+      targetArea: { x: 50, y: 5, radius: 12 },  // Mitt i målet (målet är 35-65%, center 50%)
       teammates: [],
       opponents: []
     },
     correctSolution: {
       action: 'shoot',
-      targetX: 60,
+      targetX: 50,
       targetY: 5,
-      explanation: 'Perfekt! Du såg att målvakten var på fel sida och sköt mot det tomma hörnet. Det här är smart fotboll!'
+      explanation: 'Perfekt! Du sköt rakt in i målet. Bra jobbat!'
     },
     coaching: {
       quote: "Som Messi sa: 'Det handlar om att fatta rätt beslut på rätt tid.'",
