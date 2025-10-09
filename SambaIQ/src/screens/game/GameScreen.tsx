@@ -39,6 +39,11 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
   
   // Hämta scenario från data
   const scenario: ScenarioType = scenarios[scenarioId as keyof typeof scenarios] || scenarios['scenario_1'];
+  
+  // 📱 Responsive pitch dimensions (auto-updates on rotation)
+  const pitch = useResponsivePitch('gameplay');
+  const PITCH_WIDTH = pitch.width;
+  const PITCH_HEIGHT = pitch.height;
 
   // ✅ PERFORMANCE FIX: Only track state we actually need for logic, not for rendering
   const [gameState, setGameState] = useState<'question' | 'playing' | 'shooting' | 'success' | 'fail'>(
