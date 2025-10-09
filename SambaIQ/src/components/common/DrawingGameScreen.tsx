@@ -302,9 +302,32 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     let isCorrect = false;
     
     if (scenario.type === 'shooting' || scenario.type === 'passing') {
-      // För shooting/passing: Kolla om linjen går åt rätt håll
+      // 🎯 DYNAMIC DIRECTION VALIDATION
+      // Determine expected direction based on actual positions
+      const playerY = scenario.setup.playerPosition.y;
+      const targetY = scenario.setup.targetArea.y;
       
-      // Beräkna faktiska avstånd
+      // Calculate if target is above, below, or lateral to player
+      const isTargetAbove = targetY < playerY - 10; // Target is UP (attack top goal)
+      const isTargetBelow = targetY > playerY + 10; // Target is DOWN (attack bottom goal)
+      const isLateral = !isTargetAbove && !isTargetBelow; // Side pass
+      
+      // Check if drawing direction matches expected direction
+      const drawingDeltaY = endPercent.y - startPercent.y;
+      const drewUpward = drawingDeltaY < -5; // Drew toward top
+      const drewDownward = drawingDeltaY > 5; // Drew toward bottom
+      
+      let directionCorrect = false;
+      if (isTargetAbove) {
+        directionCorrect = drewUpward; // Should draw UP
+      } else if (isTargetBelow) {
+        directionCorrect = drewDownward; // Should draw DOWN
+      } else {
+        directionCorrect = true; // Lateral pass - any direction OK
+      }
+      
+      // 📏 DISTANCE VALIDATION
+      // Calculate actual distances
       const startDistFromPlayer = Math.sqrt(
         Math.pow(startPercent.x - scenario.setup.playerPosition.x, 2) +
         Math.pow(startPercent.y - scenario.setup.playerPosition.y, 2)
@@ -315,21 +338,35 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         Math.pow(endPercent.y - scenario.setup.targetArea.y, 2)
       );
       
-      // SUPER GENERÖS tolerans - acceptera om någon del av linjen är nära
+      // GENEROUS tolerance
       const targetRadius = scenario.setup.targetArea.radius || 10;
+      const startIsNearPlayer = startDistFromPlayer <= 35;
+      const endIsAtTarget = endDistFromTarget <= (targetRadius + 20);
       
-      // Kolla om linjen går åt rätt håll (från spelare mot mål)
-      const directionCorrect = endPercent.y < startPercent.y; // För shooting/passing: målet är "uppåt" på planen
-      
-      // Mycket generös tolerans (nästan alltid OK om du ritar åt rätt håll)
-      const startIsNearPlayer = startDistFromPlayer <= 35; // 35 enheter tolerans!
-      const endIsAtTarget = endDistFromTarget <= (targetRadius + 20); // Extra generös
-      
-      // Alternativ: Acceptera om zonerna stämmer ELLER avståndet är OK
+      // Zone validation as alternative
       const startZoneOK = startZone === playerZone;
       const endZoneOK = endZone === targetZone;
       
-      isCorrect = (startIsNearPlayer || startZoneOK) && (endIsAtTarget || endZoneOK);
+      // ✅ FINAL VALIDATION
+      // Must: Start near player AND End at target AND Draw correct direction
+      isCorrect = directionCorrect && 
+                  (startIsNearPlayer || startZoneOK) && 
+                  (endIsAtTarget || endZoneOK);
+      
+      // Debug logging
+      console.log('🎯 Drawing Validation:', {
+        playerY,
+        targetY,
+        isTargetAbove,
+        isTargetBelow,
+        isLateral,
+        drewUpward,
+        drewDownward,
+        directionCorrect,
+        startDist: startDistFromPlayer.toFixed(1),
+        endDist: endDistFromTarget.toFixed(1),
+        isCorrect
+      });
     } else if (scenario.type === 'theory_practice') {
       // För positioning: Kolla om ritningen är i rätt zon
       const centerX = (startPercent.x + endPercent.x) / 2;
