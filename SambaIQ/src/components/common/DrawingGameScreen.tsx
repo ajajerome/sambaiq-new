@@ -487,162 +487,28 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         strokeWidth={2}
       />
       
-      {/* ==== TOP GOAL (OPPONENT'S GOAL - opens toward player) ==== */}
-      {/* Crossbar - ON the goal line */}
-      <Rect
-        x={PITCH_WIDTH * 0.35 - 3}
-        y={PITCH_HEIGHT * 0.07 - 3}
-        width={PITCH_WIDTH * 0.30 + 6}
-        height={6}
-        fill="#FFFFFF"
-        rx={3}
-      />
-      
-      {/* Goal net background - opens INTO pitch (toward players) */}
+      {/* ==== TOP GOAL ==== */}
+      {/* Simple goal rectangle - behind goal line */}
       <Rect
         x={PITCH_WIDTH * 0.35}
-        y={PITCH_HEIGHT * 0.07}
+        y={PITCH_HEIGHT * 0.03}
         width={PITCH_WIDTH * 0.30}
         height={PITCH_HEIGHT * 0.04}
-        fill="rgba(0, 0, 0, 0.5)"
+        fill="rgba(255, 255, 255, 0.15)"
+        stroke="rgba(255, 255, 255, 0.6)"
+        strokeWidth={3}
       />
       
-      {/* Net pattern - vertical lines */}
-      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-        <Line
-          key={`top-net-v-${i}`}
-          x1={PITCH_WIDTH * (0.35 + i * 0.05)}
-          y1={PITCH_HEIGHT * 0.07}
-          x2={PITCH_WIDTH * (0.35 + i * 0.05)}
-          y2={PITCH_HEIGHT * 0.11}
-          stroke="rgba(255, 255, 255, 0.3)"
-          strokeWidth={0.8}
-        />
-      ))}
-      {/* Net pattern - horizontal lines */}
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-        <Line
-          key={`top-net-h-${i}`}
-          x1={PITCH_WIDTH * 0.35}
-          y1={PITCH_HEIGHT * (0.07 + i * 0.005)}
-          x2={PITCH_WIDTH * 0.65}
-          y2={PITCH_HEIGHT * (0.07 + i * 0.005)}
-          stroke="rgba(255, 255, 255, 0.3)"
-          strokeWidth={0.8}
-        />
-      ))}
-      
-      {/* Left goal post */}
-      <Rect
-        x={PITCH_WIDTH * 0.35 - 3}
-        y={PITCH_HEIGHT * 0.07}
-        width={6}
-        height={PITCH_HEIGHT * 0.04}
-        fill="#FFFFFF"
-        rx={3}
-      />
-      <Rect
-        x={PITCH_WIDTH * 0.35 - 2}
-        y={PITCH_HEIGHT * 0.07}
-        width={2}
-        height={PITCH_HEIGHT * 0.04}
-        fill="rgba(255, 255, 255, 0.6)"
-      />
-      
-      {/* Right goal post */}
-      <Rect
-        x={PITCH_WIDTH * 0.65 - 3}
-        y={PITCH_HEIGHT * 0.07}
-        width={6}
-        height={PITCH_HEIGHT * 0.04}
-        fill="#FFFFFF"
-        rx={3}
-      />
-      <Rect
-        x={PITCH_WIDTH * 0.65 + 1}
-        y={PITCH_HEIGHT * 0.07}
-        width={2}
-        height={PITCH_HEIGHT * 0.04}
-        fill="rgba(255, 255, 255, 0.6)"
-      />
-      
-      {/* ==== BOTTOM GOAL (YOUR GOAL - opens toward player) ==== */}
-      {/* Crossbar - ON the goal line */}
-      <Rect
-        x={PITCH_WIDTH * 0.35 - 3}
-        y={PITCH_HEIGHT * 0.93 - 3}
-        width={PITCH_WIDTH * 0.30 + 6}
-        height={6}
-        fill="#FFFFFF"
-        rx={3}
-      />
-      
-      {/* Goal net background - opens INTO pitch (toward players) */}
+      {/* ==== BOTTOM GOAL ==== */}
+      {/* Simple goal rectangle - behind goal line */}
       <Rect
         x={PITCH_WIDTH * 0.35}
-        y={PITCH_HEIGHT * 0.89}
+        y={PITCH_HEIGHT * 0.93}
         width={PITCH_WIDTH * 0.30}
         height={PITCH_HEIGHT * 0.04}
-        fill="rgba(0, 0, 0, 0.5)"
-      />
-      
-      {/* Net pattern - vertical lines */}
-      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-        <Line
-          key={`bottom-net-v-${i}`}
-          x1={PITCH_WIDTH * (0.35 + i * 0.05)}
-          y1={PITCH_HEIGHT * 0.89}
-          x2={PITCH_WIDTH * (0.35 + i * 0.05)}
-          y2={PITCH_HEIGHT * 0.93}
-          stroke="rgba(255, 255, 255, 0.3)"
-          strokeWidth={0.8}
-        />
-      ))}
-      {/* Net pattern - horizontal lines */}
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-        <Line
-          key={`bottom-net-h-${i}`}
-          x1={PITCH_WIDTH * 0.35}
-          y1={PITCH_HEIGHT * (0.89 + i * 0.005)}
-          x2={PITCH_WIDTH * 0.65}
-          y2={PITCH_HEIGHT * (0.89 + i * 0.005)}
-          stroke="rgba(255, 255, 255, 0.3)"
-          strokeWidth={0.8}
-        />
-      ))}
-      
-      {/* Left goal post */}
-      <Rect
-        x={PITCH_WIDTH * 0.35 - 3}
-        y={PITCH_HEIGHT * 0.89}
-        width={6}
-        height={PITCH_HEIGHT * 0.04}
-        fill="#FFFFFF"
-        rx={3}
-      />
-      <Rect
-        x={PITCH_WIDTH * 0.35 - 2}
-        y={PITCH_HEIGHT * 0.89}
-        width={2}
-        height={PITCH_HEIGHT * 0.04}
-        fill="rgba(255, 255, 255, 0.6)"
-      />
-      
-      {/* Right goal post */}
-      <Rect
-        x={PITCH_WIDTH * 0.65 - 3}
-        y={PITCH_HEIGHT * 0.89}
-        width={6}
-        height={PITCH_HEIGHT * 0.04}
-        fill="#FFFFFF"
-        rx={3}
-      />
-      <Rect
-        x={PITCH_WIDTH * 0.65 + 1}
-        y={PITCH_HEIGHT * 0.89}
-        width={2}
-        height={PITCH_HEIGHT * 0.04}
-        fill="rgba(255, 255, 255, 0.6)"
+        fill="rgba(255, 255, 255, 0.15)"
+        stroke="rgba(255, 255, 255, 0.6)"
+        strokeWidth={3}
       />
       
       {/* ==== ATTACK DIRECTION INDICATOR ==== */}
