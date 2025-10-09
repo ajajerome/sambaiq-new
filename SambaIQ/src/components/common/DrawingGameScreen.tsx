@@ -24,7 +24,7 @@ import { DetailedResult } from '../../types/smartDrawing';
 
 const { width, height } = Dimensions.get('window');
 const PITCH_WIDTH = Math.min(width - 40, 400);
-const PITCH_HEIGHT = PITCH_WIDTH * 1.4; // Mer avlång plan (140% av bredden)
+const PITCH_HEIGHT = PITCH_WIDTH * 1.6; // Längre plan för att få plats med mål (160% av bredden)
 
 interface DrawingGameScreenProps {
   navigation: any;
@@ -429,9 +429,9 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       {/* Outer boundary */}
       <Rect
         x={PITCH_WIDTH * 0.05}
-        y={PITCH_HEIGHT * 0.02}
+        y={PITCH_HEIGHT * 0.06}
         width={PITCH_WIDTH * 0.9}
-        height={PITCH_HEIGHT * 0.96}
+        height={PITCH_HEIGHT * 0.88}
         fill="none"
         stroke="rgba(255, 255, 255, 0.9)"
         strokeWidth={2}
@@ -468,7 +468,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       {/* Top penalty area */}
       <Rect
         x={PITCH_WIDTH * 0.3}
-        y={PITCH_HEIGHT * 0.02}
+        y={PITCH_HEIGHT * 0.06}
         width={PITCH_WIDTH * 0.4}
         height={PITCH_HEIGHT * 0.15}
         fill="none"
@@ -479,7 +479,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       {/* Bottom penalty area */}
       <Rect
         x={PITCH_WIDTH * 0.3}
-        y={PITCH_HEIGHT * 0.83}
+        y={PITCH_HEIGHT * 0.79}
         width={PITCH_WIDTH * 0.4}
         height={PITCH_HEIGHT * 0.15}
         fill="none"
@@ -488,43 +488,35 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       />
       
       {/* ==== TOP GOAL (OPPONENT'S GOAL) ==== */}
-      {/* Goal area shading */}
+      {/* Goal net background - extends above the goal line */}
       <Rect
         x={PITCH_WIDTH * 0.35}
         y={PITCH_HEIGHT * 0.02}
         width={PITCH_WIDTH * 0.30}
-        height={PITCH_HEIGHT * 0.06}
-        fill="rgba(0, 0, 0, 0.15)"
-      />
-      
-      {/* Goal net background */}
-      <Rect
-        x={PITCH_WIDTH * 0.35}
-        y={PITCH_HEIGHT * 0.02}
-        width={PITCH_WIDTH * 0.30}
-        height={PITCH_HEIGHT * 0.05}
+        height={PITCH_HEIGHT * 0.04}
         fill="rgba(0, 0, 0, 0.4)"
       />
       
-      {/* Net pattern - diagonal for realism */}
-      {[0, 1, 2, 3, 4, 5].map((i) => (
+      {/* Net pattern - vertical lines */}
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
         <Line
           key={`top-net-v-${i}`}
           x1={PITCH_WIDTH * (0.35 + i * 0.05)}
           y1={PITCH_HEIGHT * 0.02}
           x2={PITCH_WIDTH * (0.35 + i * 0.05)}
-          y2={PITCH_HEIGHT * 0.07}
+          y2={PITCH_HEIGHT * 0.06}
           stroke="rgba(255, 255, 255, 0.2)"
           strokeWidth={0.5}
         />
       ))}
-      {[0, 1, 2].map((i) => (
+      {/* Net pattern - horizontal lines */}
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
         <Line
           key={`top-net-h-${i}`}
           x1={PITCH_WIDTH * 0.35}
-          y1={PITCH_HEIGHT * (0.02 + i * 0.0167)}
+          y1={PITCH_HEIGHT * (0.02 + i * 0.005)}
           x2={PITCH_WIDTH * 0.65}
-          y2={PITCH_HEIGHT * (0.02 + i * 0.0167)}
+          y2={PITCH_HEIGHT * (0.02 + i * 0.005)}
           stroke="rgba(255, 255, 255, 0.2)"
           strokeWidth={0.5}
         />
@@ -535,7 +527,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         x={PITCH_WIDTH * 0.35 - 3}
         y={PITCH_HEIGHT * 0.02}
         width={6}
-        height={PITCH_HEIGHT * 0.06}
+        height={PITCH_HEIGHT * 0.04}
         fill="#FFFFFF"
         rx={3}
       />
@@ -543,7 +535,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         x={PITCH_WIDTH * 0.35 - 2}
         y={PITCH_HEIGHT * 0.02}
         width={2}
-        height={PITCH_HEIGHT * 0.06}
+        height={PITCH_HEIGHT * 0.04}
         fill="rgba(255, 255, 255, 0.5)"
       />
       
@@ -552,7 +544,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         x={PITCH_WIDTH * 0.65 - 3}
         y={PITCH_HEIGHT * 0.02}
         width={6}
-        height={PITCH_HEIGHT * 0.06}
+        height={PITCH_HEIGHT * 0.04}
         fill="#FFFFFF"
         rx={3}
       />
@@ -560,14 +552,14 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         x={PITCH_WIDTH * 0.65 + 1}
         y={PITCH_HEIGHT * 0.02}
         width={2}
-        height={PITCH_HEIGHT * 0.06}
+        height={PITCH_HEIGHT * 0.04}
         fill="rgba(255, 255, 255, 0.5)"
       />
       
-      {/* Crossbar */}
+      {/* Crossbar - on the goal line */}
       <Rect
         x={PITCH_WIDTH * 0.35 - 3}
-        y={PITCH_HEIGHT * 0.02 - 3}
+        y={PITCH_HEIGHT * 0.06 - 3}
         width={PITCH_WIDTH * 0.30 + 6}
         height={6}
         fill="#FFFFFF"
@@ -575,43 +567,35 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       />
       
       {/* ==== BOTTOM GOAL (YOUR GOAL) ==== */}
-      {/* Goal area shading */}
+      {/* Goal net background - extends below the goal line */}
       <Rect
         x={PITCH_WIDTH * 0.35}
-        y={PITCH_HEIGHT * 0.92}
+        y={PITCH_HEIGHT * 0.94}
         width={PITCH_WIDTH * 0.30}
-        height={PITCH_HEIGHT * 0.06}
-        fill="rgba(0, 0, 0, 0.15)"
-      />
-      
-      {/* Goal net background */}
-      <Rect
-        x={PITCH_WIDTH * 0.35}
-        y={PITCH_HEIGHT * 0.93}
-        width={PITCH_WIDTH * 0.30}
-        height={PITCH_HEIGHT * 0.05}
+        height={PITCH_HEIGHT * 0.04}
         fill="rgba(0, 0, 0, 0.4)"
       />
       
-      {/* Net pattern */}
-      {[0, 1, 2, 3, 4, 5].map((i) => (
+      {/* Net pattern - vertical lines */}
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
         <Line
           key={`bottom-net-v-${i}`}
           x1={PITCH_WIDTH * (0.35 + i * 0.05)}
-          y1={PITCH_HEIGHT * 0.93}
+          y1={PITCH_HEIGHT * 0.94}
           x2={PITCH_WIDTH * (0.35 + i * 0.05)}
           y2={PITCH_HEIGHT * 0.98}
           stroke="rgba(255, 255, 255, 0.2)"
           strokeWidth={0.5}
         />
       ))}
-      {[0, 1, 2].map((i) => (
+      {/* Net pattern - horizontal lines */}
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
         <Line
           key={`bottom-net-h-${i}`}
           x1={PITCH_WIDTH * 0.35}
-          y1={PITCH_HEIGHT * (0.93 + i * 0.0167)}
+          y1={PITCH_HEIGHT * (0.94 + i * 0.005)}
           x2={PITCH_WIDTH * 0.65}
-          y2={PITCH_HEIGHT * (0.93 + i * 0.0167)}
+          y2={PITCH_HEIGHT * (0.94 + i * 0.005)}
           stroke="rgba(255, 255, 255, 0.2)"
           strokeWidth={0.5}
         />
@@ -620,41 +604,41 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       {/* Left goal post */}
       <Rect
         x={PITCH_WIDTH * 0.35 - 3}
-        y={PITCH_HEIGHT * 0.92}
+        y={PITCH_HEIGHT * 0.94}
         width={6}
-        height={PITCH_HEIGHT * 0.06}
+        height={PITCH_HEIGHT * 0.04}
         fill="#FFFFFF"
         rx={3}
       />
       <Rect
         x={PITCH_WIDTH * 0.35 - 2}
-        y={PITCH_HEIGHT * 0.92}
+        y={PITCH_HEIGHT * 0.94}
         width={2}
-        height={PITCH_HEIGHT * 0.06}
+        height={PITCH_HEIGHT * 0.04}
         fill="rgba(255, 255, 255, 0.5)"
       />
       
       {/* Right goal post */}
       <Rect
         x={PITCH_WIDTH * 0.65 - 3}
-        y={PITCH_HEIGHT * 0.92}
+        y={PITCH_HEIGHT * 0.94}
         width={6}
-        height={PITCH_HEIGHT * 0.06}
+        height={PITCH_HEIGHT * 0.04}
         fill="#FFFFFF"
         rx={3}
       />
       <Rect
         x={PITCH_WIDTH * 0.65 + 1}
-        y={PITCH_HEIGHT * 0.92}
+        y={PITCH_HEIGHT * 0.94}
         width={2}
-        height={PITCH_HEIGHT * 0.06}
+        height={PITCH_HEIGHT * 0.04}
         fill="rgba(255, 255, 255, 0.5)"
       />
       
-      {/* Crossbar */}
+      {/* Crossbar - on the goal line */}
       <Rect
         x={PITCH_WIDTH * 0.35 - 3}
-        y={PITCH_HEIGHT * 0.98 - 3}
+        y={PITCH_HEIGHT * 0.94 - 3}
         width={PITCH_WIDTH * 0.30 + 6}
         height={6}
         fill="#FFFFFF"
