@@ -34,7 +34,13 @@ export function useResponsivePitch(mode: 'drawing' | 'gameplay' = 'drawing') {
     updateDimensions();
 
     // Listen for screen size changes
-    const subscription = Dimensions.addEventListener('change', updateDimensions);
+    const subscription = Dimensions.addEventListener('change', ({ window }) => {
+      console.log('🔄 ROTATION DETECTED!', { 
+        newSize: `${window.width}x${window.height}`,
+        orientation: window.height > window.width ? 'portrait' : 'landscape'
+      });
+      updateDimensions();
+    });
 
     return () => {
       subscription?.remove();
