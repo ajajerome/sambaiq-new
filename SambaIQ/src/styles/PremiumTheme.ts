@@ -42,7 +42,9 @@ export const PremiumColors = {
   
   // Gradients
   gradients: {
+    background: ['#000000', '#1C1C1E', '#2C2C2E'],
     primary: ['#000000', '#1C1C1E'],
+    card: ['#1C1C1E', '#2C2C2E'],
     gold: ['#FFD700', '#FFA500'],
     subtle: ['#1C1C1E', '#2C2C2E'],
     success: ['#FFD700', '#F4E98A']
@@ -50,8 +52,25 @@ export const PremiumColors = {
 };
 
 // Premium Theme Configuration
-export const PremiumTheme = {
+const PremiumTheme = {
   colors: PremiumColors,
+  
+  // Quick access to commonly used values
+  primary: '#FFD700',
+  accent: '#FFD700',
+  surface: '#1C1C1E',
+  background: '#000000',
+  text: PremiumColors.text,
+  
+  // Gradients (quick access)
+  gradients: PremiumColors.gradients,
+  
+  // UI colors
+  ui: {
+    card: 'rgba(28, 28, 30, 0.9)',
+    cardBorder: 'rgba(255, 255, 255, 0.1)',
+    divider: 'rgba(255, 255, 255, 0.05)',
+  },
   
   // Typography
   typography: {
@@ -95,3 +114,6 @@ export const PremiumTheme = {
     xl: 24
   }
 };
+
+export { PremiumTheme };
+export default PremiumTheme;

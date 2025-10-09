@@ -12,12 +12,19 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Rect, Circle, Line, Path } from 'react-native-svg';
 import DrawingCanvas from './DrawingCanvas';
 import QuestionScreen from './QuestionScreen';
+import Player from '../football/Player';
 import { scenarios, ScenarioType } from '../../data/scenarios';
 import PremiumTheme from '../../styles/PremiumTheme';
+import { getUserProfile, teamColorMap } from '../../utils/userProfile';
+import { getZoneFromCoordinates, getZoneCoordinates, getZoneName } from '../../utils/pitchZones';
+// 🧠 Smart Drawing Engine Integration
+import { smartDrawingEngine } from '../../utils/smartDrawingEngine';
+import { convertPathToDrawingPath, getPlayerContext, updatePlayerProgress } from '../../utils/drawingHelpers';
+import { DetailedResult } from '../../types/smartDrawing';
 
 const { width, height } = Dimensions.get('window');
 const PITCH_WIDTH = Math.min(width - 40, 400);
-const PITCH_HEIGHT = PITCH_WIDTH * 0.6;
+const PITCH_HEIGHT = PITCH_WIDTH * 1.4; // Mer avlång plan (140% av bredden)
 
 interface DrawingGameScreenProps {
   navigation: any;
@@ -37,6 +44,26 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   );
   const [drawnPaths, setDrawnPaths] = useState<Array<{path: string, type: 'line' | 'circle' | 'arrow'}>>([]);
   const [showSolution, setShowSolution] = useState(false);
+  
+  // User profile state
+  const [userNumber, setUserNumber] = useState<number>(10);
+  const [userColor, setUserColor] = useState<string>('#00B04F');
+  
+  // 🧠 Smart Drawing Engine state
+  const [smartResult, setSmartResult] = useState<DetailedResult | null>(null);
+  const [useSmartEngine, setUseSmartEngine] = useState<boolean>(true); // Toggle för att aktivera/inaktivera
+  
+  // Hämta användarprofil
+  useEffect(() => {
+    const loadUserProfile = async () => {
+      const profile = await getUserProfile();
+      if (profile) {
+        setUserNumber(profile.jerseyNumber);
+        setUserColor(teamColorMap[profile.teamColor] || '#00B04F');
+      }
+    };
+    loadUserProfile();
+  }, []);
 
   const handleQuestionCorrect = () => {
     setGameState('drawing');
@@ -52,26 +79,341 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     analyzeDrawing(path, type);
   };
 
-  const analyzeDrawing = (path: string, type: 'line' | 'circle' | 'arrow') => {
-    setGameState('animating');
+  // 🧠 SMART DRAWING ENGINE VALIDATION
+  const runSmartEngineValidation = async (path: string) => {
+    console.log('🧠 === SMART DRAWING ENGINE STARTING ===');
     
-    // Simulate AI analysis delay
+    // 1. Convert path to DrawingPath format
+    const drawingPath = convertPathToDrawingPath(path, PITCH_WIDTH, PITCH_HEIGHT);
+    console.log('📊 Drawing Path:', drawingPath);
+    
+    // 2. Get player context
+    const playerContext = await getPlayerContext();
+    console.log('👤 Player Context:', {
+      level: playerContext.player.currentLevel,
+      xp: playerContext.player.totalXP,
+      tacticalIQ: playerContext.tacticalIQ.overall
+    });
+    
+    // 3. Create a minimal Smart Scenario from old scenario
+    // (For now, we use a basic validation - full scenarios come later)
+    const smartScenario = createMinimalSmartScenario(scenario);
+    
+    // 4. Validate with Smart Engine
+    const result = smartDrawingEngine.validate(
+      drawingPath,
+      smartScenario,
+      playerContext
+    );
+    
+    console.log('✅ Smart Engine Result:', result);
+    
+    // 5. Save result to state
+    setSmartResult(result);
+    
+    // 6. Update player progress
+    if (result.isCorrect && result.xpEarned > 0) {
+      await updatePlayerProgress(
+        result.xpEarned,
+        result.tacticalIQUpdates,
+        scenario.id,
+        result.score,
+        smartScenario.tacticalSituation.tacticalPrinciple
+      );
+    }
+    
+    // 7. Show result
     setTimeout(() => {
-      // For now, always show success - later this will be real AI analysis
-      setGameState('success');
+      setGameState(result.isCorrect ? 'success' : 'fail');
       setShowSolution(true);
     }, 1000);
+    
+    console.log('🧠 === SMART DRAWING ENGINE COMPLETE ===');
+  };
+  
+  // Helper: Create minimal Smart Scenario from old scenario format
+  const createMinimalSmartScenario = (oldScenario: ScenarioType): any => {
+    const playerZone = getZoneFromCoordinates(
+      oldScenario.setup.playerPosition.x,
+      oldScenario.setup.playerPosition.y
+    );
+    const targetZone = getZoneFromCoordinates(
+      oldScenario.setup.targetArea.x,
+      oldScenario.setup.targetArea.y
+    );
+    
+    return {
+      id: oldScenario.id,
+      title: oldScenario.title,
+      description: oldScenario.description,
+      ageGroup: oldScenario.ageGroup,
+      formation: '9v9' as const,
+      difficulty: oldScenario.difficulty,
+      requiredLevel: 1,
+      targetTacticalIQ: oldScenario.type === 'passing' ? 'passing' : 'attacking',
+      
+      tacticalSituation: {
+        category: oldScenario.type === 'passing' ? 'attacking' as const : 'attacking' as const,
+        tacticalPrinciple: 'space_creation' as const,
+        coachingSource: {
+          academy: 'fifa' as const,
+          methodology: 'FIFA Grassroots'
+        }
+      },
+      
+      pitchContext: {
+        zones: {
+          playerZone,
+          targetZone,
+          forbiddenZones: []
+        },
+        fieldArea: 'middle_third' as const,
+        playerConfiguration: {
+          userPlayer: { zone: playerZone, role: 'midfielder' as const },
+          teammates: [],
+          opponents: []
+        }
+      },
+      
+      validationRules: {
+        strictness: 'moderate' as const,
+        zoneValidation: {
+          startZone: {
+            required: playerZone,
+            tolerance: 'adjacent' as const
+          },
+          endZone: {
+            required: targetZone,
+            tolerance: 'adjacent' as const
+          }
+        },
+        multipleSolutions: {
+          primary: {
+            zones: { from: playerZone, to: targetZone },
+            score: 100,
+            reasoning: 'Perfekt! Du ritade från spelare till mål.'
+          },
+          alternatives: [],
+          unacceptable: []
+        }
+      },
+      
+      feedbackSystem: {
+        scoreThresholds: {
+          perfect: { min: 95, feedback: 'Perfekt! 🌟', xp: oldScenario.xp },
+          great: { min: 80, feedback: 'Bra jobbat! ⚽', xp: Math.round(oldScenario.xp * 0.8) },
+          good: { min: 60, feedback: 'Det funkar!', xp: Math.round(oldScenario.xp * 0.6) },
+          tryAgain: { max: 59, feedback: 'Försök igen!', xp: 10 }
+        },
+        coachingQuotes: {
+          success: oldScenario.coaching ? [{
+            text: oldScenario.coaching.quote,
+            author: 'Coach'
+          }] : [],
+          partial: [],
+          incorrect: []
+        },
+        visualHints: {
+          showOptimalPath: true,
+          showAlternatives: false,
+          highlightMistakes: true,
+          animateCorrectSolution: true
+        },
+        adaptiveLearning: {
+          repeatSimilarIfFailed: true,
+          increaseDifficultyIfMastered: true,
+          trackWeaknesses: []
+        }
+      },
+      
+      xpRewards: {
+        baseXP: oldScenario.xp,
+        perfectBonus: Math.round(oldScenario.xp * 0.5),
+        streakMultiplier: true,
+        firstTimeBonus: Math.round(oldScenario.xp * 0.25),
+        tacticalIQGain: {
+          [oldScenario.type === 'passing' ? 'passing' : 'attacking']: 2
+        }
+      },
+      
+      difficultyAdaptation: {
+        easyMode: {
+          trigger: 'failed_3_times',
+          changes: { showHints: true }
+        },
+        hardMode: {
+          trigger: 'mastered_similar',
+          changes: { requirePerfectExecution: true }
+        }
+      },
+      
+      personalization: {
+        feedbackComplexity: 'beginner' as const,
+        focusArea: oldScenario.type === 'passing' ? 'passing' as const : 'attacking' as const,
+        avoidRepetition: true,
+        buildOnStrengths: false,
+        motivationalStyle: 'encouraging'
+      }
+    };
+  };
+
+  // ✅ DRAWING VALIDATION: Analyze if drawn path matches target (ZON-BASERAD)
+  const analyzeDrawing = async (path: string, type: 'line' | 'circle' | 'arrow') => {
+    console.log('🎨 Analyzing drawing...', { type, scenarioType: scenario.type });
+    setGameState('animating');
+    
+    // Extract key points from the SVG path
+    const pathPoints = extractPathPoints(path);
+    if (pathPoints.length === 0) {
+      console.log('❌ No points in path');
+      setGameState('fail');
+      setShowSolution(true);
+      return;
+    }
+    
+    // 🧠 TRY SMART DRAWING ENGINE FIRST (if enabled)
+    if (useSmartEngine) {
+      try {
+        console.log('🧠 Attempting Smart Drawing Engine validation...');
+        await runSmartEngineValidation(path);
+        return; // Smart Engine handled everything
+      } catch (error) {
+        console.log('⚠️ Smart Engine error, falling back to old validation:', error);
+        // Fall through to old validation below
+      }
+    }
+    
+    // Get start and end points
+    const startPoint = pathPoints[0];
+    const endPoint = pathPoints[pathPoints.length - 1];
+    
+    // Konvertera till procent-koordinater
+    const startPercent = {
+      x: (startPoint.x / PITCH_WIDTH) * 100,
+      y: (startPoint.y / PITCH_HEIGHT) * 100
+    };
+    
+    const endPercent = {
+      x: (endPoint.x / PITCH_WIDTH) * 100,
+      y: (endPoint.y / PITCH_HEIGHT) * 100
+    };
+    
+    // Hitta zoner för start och slut
+    const startZone = getZoneFromCoordinates(startPercent.x, startPercent.y);
+    const endZone = getZoneFromCoordinates(endPercent.x, endPercent.y);
+    
+    // Hitta zoner för spelaren och målet
+    const playerZone = getZoneFromCoordinates(scenario.setup.playerPosition.x, scenario.setup.playerPosition.y);
+    const targetZone = getZoneFromCoordinates(scenario.setup.targetArea.x, scenario.setup.targetArea.y);
+    
+    console.log('🎯 ZON-VALIDERING:', {
+      startZone: `${startZone} (${getZoneName(startZone)})`,
+      endZone: `${endZone} (${getZoneName(endZone)})`,
+      playerZone: `${playerZone} (${getZoneName(playerZone)})`,
+      targetZone: `${targetZone} (${getZoneName(targetZone)})`
+    });
+    
+    // Validate based on scenario type
+    let isCorrect = false;
+    
+    if (scenario.type === 'shooting' || scenario.type === 'passing') {
+      // För shooting/passing: Kolla om linjen går åt rätt håll
+      
+      // Beräkna faktiska avstånd
+      const startDistFromPlayer = Math.sqrt(
+        Math.pow(startPercent.x - scenario.setup.playerPosition.x, 2) +
+        Math.pow(startPercent.y - scenario.setup.playerPosition.y, 2)
+      );
+      
+      const endDistFromTarget = Math.sqrt(
+        Math.pow(endPercent.x - scenario.setup.targetArea.x, 2) +
+        Math.pow(endPercent.y - scenario.setup.targetArea.y, 2)
+      );
+      
+      // SUPER GENERÖS tolerans - acceptera om någon del av linjen är nära
+      const targetRadius = scenario.setup.targetArea.radius || 10;
+      
+      // Kolla om linjen går åt rätt håll (från spelare mot mål)
+      const directionCorrect = endPercent.y < startPercent.y; // För shooting/passing: målet är "uppåt" på planen
+      
+      // Mycket generös tolerans (nästan alltid OK om du ritar åt rätt håll)
+      const startIsNearPlayer = startDistFromPlayer <= 35; // 35 enheter tolerans!
+      const endIsAtTarget = endDistFromTarget <= (targetRadius + 20); // Extra generös
+      
+      // Alternativ: Acceptera om zonerna stämmer ELLER avståndet är OK
+      const startZoneOK = startZone === playerZone;
+      const endZoneOK = endZone === targetZone;
+      
+      isCorrect = (startIsNearPlayer || startZoneOK) && (endIsAtTarget || endZoneOK);
+      
+      console.log('📏 SUPER GENERÖS VALIDERING:', {
+        'Start koordinater': `${startPercent.x.toFixed(1)}, ${startPercent.y.toFixed(1)}`,
+        'Spelare koordinater': `${scenario.setup.playerPosition.x}, ${scenario.setup.playerPosition.y}`,
+        'Start avstånd': startDistFromPlayer.toFixed(1),
+        'Start zon match?': startZoneOK,
+        'Start OK? (≤35)': startIsNearPlayer,
+        '---': '---',
+        'Slut koordinater': `${endPercent.x.toFixed(1)}, ${endPercent.y.toFixed(1)}`,
+        'Mål koordinater': `${scenario.setup.targetArea.x}, ${scenario.setup.targetArea.y}`,
+        'Slut avstånd': endDistFromTarget.toFixed(1),
+        'Slut zon match?': endZoneOK,
+        'Slut OK? (≤' + (targetRadius + 20) + ')': endIsAtTarget,
+        '---2': '---',
+        'RESULTAT': isCorrect ? '✅✅✅ RÄTT!' : '❌❌❌ FEL'
+      });
+    } else if (scenario.type === 'theory_practice') {
+      // För positioning: Kolla om ritningen är i rätt zon
+      const centerX = (startPercent.x + endPercent.x) / 2;
+      const centerY = (startPercent.y + endPercent.y) / 2;
+      const centerZone = getZoneFromCoordinates(centerX, centerY);
+      
+      isCorrect = centerZone === targetZone ||
+                  Math.abs(centerX - scenario.setup.targetArea.x) <= 20 &&
+                  Math.abs(centerY - scenario.setup.targetArea.y) <= 20;
+                  
+      console.log('📏 Positioning zone:', centerZone, 'Target zone:', targetZone, 'Correct:', isCorrect);
+    }
+    
+    // Show result after analysis
+    setTimeout(() => {
+      if (!isCorrect) {
+        // Visa hjälpsam feedback i konsolen
+        console.log('💡 HJÄLP:');
+        console.log(`   Rita FRÅN spelaren (zon ${playerZone})`);
+        console.log(`   Rita TILL målet (zon ${targetZone})`);
+        console.log(`   Målets position: x=${scenario.setup.targetArea.x}, y=${scenario.setup.targetArea.y}`);
+      }
+      setGameState(isCorrect ? 'success' : 'fail');
+      setShowSolution(true);
+    }, 1000);
+  };
+  
+  // Helper: Extract points from SVG path string
+  const extractPathPoints = (pathString: string): Array<{x: number, y: number}> => {
+    const points: Array<{x: number, y: number}> = [];
+    const matches = pathString.matchAll(/[ML]\s*(-?\d+\.?\d*)\s+(-?\d+\.?\d*)/g);
+    
+    for (const match of matches) {
+      points.push({
+        x: parseFloat(match[1]),
+        y: parseFloat(match[2])
+      });
+    }
+    
+    return points;
   };
 
   const clearDrawings = () => {
     setDrawnPaths([]);
     setShowSolution(false);
+    setSmartResult(null); // 🧠 Clear Smart Engine result
   };
 
   const resetScenario = () => {
     setDrawnPaths([]);
     setGameState(scenario.type === 'theory_practice' ? 'question' : 'drawing');
     setShowSolution(false);
+    setSmartResult(null); // 🧠 Clear Smart Engine result
   };
 
   const nextScenario = () => {
@@ -97,7 +439,72 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         strokeWidth={2}
       />
       
-      {/* Center line */}
+      {/* Zon-linjer (hjälplinjer) - diskreta */}
+      {/* Vertikala linjer (3 kolonner) */}
+      <Line
+        x1={PITCH_WIDTH * 0.333}
+        y1={0}
+        x2={PITCH_WIDTH * 0.333}
+        y2={PITCH_HEIGHT}
+        stroke="#fff"
+        strokeWidth={1}
+        opacity={0.3}
+        strokeDasharray="10,5"
+      />
+      <Line
+        x1={PITCH_WIDTH * 0.667}
+        y1={0}
+        x2={PITCH_WIDTH * 0.667}
+        y2={PITCH_HEIGHT}
+        stroke="#fff"
+        strokeWidth={1}
+        opacity={0.3}
+        strokeDasharray="10,5"
+      />
+      
+      {/* Horisontella linjer (5 rader) */}
+      <Line
+        x1={0}
+        y1={PITCH_HEIGHT * 0.2}
+        x2={PITCH_WIDTH}
+        y2={PITCH_HEIGHT * 0.2}
+        stroke="#fff"
+        strokeWidth={1}
+        opacity={0.3}
+        strokeDasharray="10,5"
+      />
+      <Line
+        x1={0}
+        y1={PITCH_HEIGHT * 0.4}
+        x2={PITCH_WIDTH}
+        y2={PITCH_HEIGHT * 0.4}
+        stroke="#fff"
+        strokeWidth={1}
+        opacity={0.3}
+        strokeDasharray="10,5"
+      />
+      <Line
+        x1={0}
+        y1={PITCH_HEIGHT * 0.6}
+        x2={PITCH_WIDTH}
+        y2={PITCH_HEIGHT * 0.6}
+        stroke="#fff"
+        strokeWidth={1}
+        opacity={0.3}
+        strokeDasharray="10,5"
+      />
+      <Line
+        x1={0}
+        y1={PITCH_HEIGHT * 0.8}
+        x2={PITCH_WIDTH}
+        y2={PITCH_HEIGHT * 0.8}
+        stroke="#fff"
+        strokeWidth={1}
+        opacity={0.3}
+        strokeDasharray="10,5"
+      />
+      
+      {/* Center line (lite tjockare än zonlinjerna) */}
       <Line
         x1={0}
         y1={PITCH_HEIGHT / 2}
@@ -151,38 +558,46 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       
       {/* Players */}
       {/* Goalkeeper */}
-      <Circle
-        cx={PITCH_WIDTH * scenario.setup.goalkeeperPosition.x / 100}
-        cy={PITCH_HEIGHT * scenario.setup.goalkeeperPosition.y / 100}
-        r={12}
-        fill="#FF6B35"
-        stroke="#fff"
-        strokeWidth={2}
+      <Player
+        x={PITCH_WIDTH * scenario.setup.goalkeeperPosition.x / 100}
+        y={PITCH_HEIGHT * scenario.setup.goalkeeperPosition.y / 100}
+        number={1}
+        color="#FF6B35"
+        size={12}
       />
       
-      {/* Teammates */}
-      {scenario.setup.teammates?.map((teammate) => (
-        <Circle
+      {/* User's player */}
+      <Player
+        x={PITCH_WIDTH * scenario.setup.playerPosition.x / 100}
+        y={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100}
+        number={userNumber}
+        color={userColor}
+        size={14}
+        isUser={true}
+      />
+      
+      {/* Teammates (samma färg som användaren) */}
+      {scenario.setup.teammates?.map((teammate, index) => (
+        <Player
           key={teammate.id}
-          cx={PITCH_WIDTH * teammate.position.x / 100}
-          cy={PITCH_HEIGHT * teammate.position.y / 100}
-          r={12}
-          fill="#00B04F"
-          stroke="#fff"
-          strokeWidth={2}
+          x={PITCH_WIDTH * teammate.position.x / 100}
+          y={PITCH_HEIGHT * teammate.position.y / 100}
+          number={index + 7}
+          color={userColor}
+          size={12}
         />
       ))}
       
-      {/* Opponents */}
-      {scenario.setup.opponents?.map((opponent) => (
-        <Circle
+      {/* Opponents (röda) */}
+      {scenario.setup.opponents?.map((opponent, index) => (
+        <Player
           key={opponent.id}
-          cx={PITCH_WIDTH * opponent.position.x / 100}
-          cy={PITCH_HEIGHT * opponent.position.y / 100}
-          r={12}
-          fill="#FF3B30"
-          stroke="#fff"
-          strokeWidth={2}
+          x={PITCH_WIDTH * opponent.position.x / 100}
+          y={PITCH_HEIGHT * opponent.position.y / 100}
+          number={index + 2}
+          color="#FF3B30"
+          size={12}
+          isOpponent={true}
         />
       ))}
       
@@ -195,6 +610,60 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         stroke="#000"
         strokeWidth={1}
       />
+      
+      {/* DEBUG: Markera spelarens exakta position */}
+      {gameState === 'drawing' && (
+        <>
+          <Circle
+            cx={PITCH_WIDTH * scenario.setup.playerPosition.x / 100}
+            cy={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100}
+            r={8}
+            fill="none"
+            stroke="#00FF00"
+            strokeWidth={3}
+          />
+          {/* Kryss på spelaren */}
+          <Line
+            x1={PITCH_WIDTH * scenario.setup.playerPosition.x / 100 - 6}
+            y1={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100 - 6}
+            x2={PITCH_WIDTH * scenario.setup.playerPosition.x / 100 + 6}
+            y2={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100 + 6}
+            stroke="#00FF00"
+            strokeWidth={2}
+          />
+          <Line
+            x1={PITCH_WIDTH * scenario.setup.playerPosition.x / 100 + 6}
+            y1={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100 - 6}
+            x2={PITCH_WIDTH * scenario.setup.playerPosition.x / 100 - 6}
+            y2={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100 + 6}
+            stroke="#00FF00"
+            strokeWidth={2}
+          />
+        </>
+      )}
+      
+      {/* Hint: Target area (synlig under drawing) */}
+      {gameState === 'drawing' && (
+        <>
+          <Circle
+            cx={PITCH_WIDTH * scenario.setup.targetArea.x / 100}
+            cy={PITCH_HEIGHT * scenario.setup.targetArea.y / 100}
+            r={scenario.setup.targetArea.radius * PITCH_WIDTH / 100}
+            fill="rgba(255, 215, 0, 0.2)"
+            stroke="#FFD700"
+            strokeWidth={3}
+            strokeDasharray="5,5"
+            opacity={0.8}
+          />
+          {/* Kryss på målet */}
+          <Circle
+            cx={PITCH_WIDTH * scenario.setup.targetArea.x / 100}
+            cy={PITCH_HEIGHT * scenario.setup.targetArea.y / 100}
+            r={4}
+            fill="#FFD700"
+          />
+        </>
+      )}
       
       {/* User drawings */}
       {drawnPaths.map((drawing, index) => (
@@ -216,9 +685,9 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
           cx={PITCH_WIDTH * scenario.setup.targetArea.x / 100}
           cy={PITCH_HEIGHT * scenario.setup.targetArea.y / 100}
           r={scenario.setup.targetArea.radius * PITCH_WIDTH / 100}
-          fill="rgba(255, 255, 255, 0.3)"
-          stroke="#fff"
-          strokeWidth={2}
+          fill="rgba(0, 176, 79, 0.3)"
+          stroke="#00B04F"
+          strokeWidth={3}
           strokeDasharray="5,5"
         />
       )}
@@ -312,11 +781,35 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
                    scenario.type === 'passing' ? 'PERFEKT PASS!' : 
                    'RÄTT POSITION!'}
                 </Text>
-                <Text style={styles.successExplanation}>
-                  {scenario.correctSolution.explanation}
-                </Text>
-                <Text style={styles.rewardText}>+{scenario.xp} XP</Text>
-                <Text style={styles.coachingQuote}>{scenario.coaching.quote}</Text>
+                
+                {/* 🧠 Smart Engine Feedback (if available) */}
+                {smartResult ? (
+                  <>
+                    <Text style={styles.smartScore}>
+                      Score: {smartResult.score}/100
+                    </Text>
+                    <Text style={styles.successExplanation}>
+                      {smartResult.feedback}
+                    </Text>
+                    <Text style={styles.rewardText}>+{smartResult.xpEarned} XP</Text>
+                    {smartResult.coachingQuote && (
+                      <Text style={styles.coachingQuote}>
+                        "{smartResult.coachingQuote.text}" - {smartResult.coachingQuote.author}
+                      </Text>
+                    )}
+                    {smartResult.progressionImpact.willLevelUp && (
+                      <Text style={styles.levelUpText}>🎊 LEVEL UP! 🎊</Text>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.successExplanation}>
+                      {scenario.correctSolution.explanation}
+                    </Text>
+                    <Text style={styles.rewardText}>+{scenario.xp} XP</Text>
+                    <Text style={styles.coachingQuote}>{scenario.coaching.quote}</Text>
+                  </>
+                )}
                 
                 <View style={styles.actionButtons}>
                   <TouchableOpacity style={styles.nextButton} onPress={nextScenario}>
@@ -329,6 +822,55 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
                     <Ionicons name="refresh" size={18} color="#00B04F" />
                   </TouchableOpacity>
                 </View>
+              </View>
+            </View>
+          )}
+
+          {/* Fail Modal */}
+          {gameState === 'fail' && (
+            <View style={styles.successOverlay}>
+              <View style={styles.failModal}>
+                <Text style={styles.failEmoji}>😅</Text>
+                <Text style={styles.failTitle}>Inte riktigt!</Text>
+                
+                {/* 🧠 Smart Engine Feedback (if available) */}
+                {smartResult ? (
+                  <>
+                    <Text style={styles.smartScore}>
+                      Score: {smartResult.score}/100
+                    </Text>
+                    <Text style={styles.failExplanation}>
+                      {smartResult.feedback}
+                    </Text>
+                    {smartResult.showHints && (
+                      <View style={styles.hintBox}>
+                        <Text style={styles.hintText}>💡 Tips:</Text>
+                        <Text style={styles.hintDescription}>
+                          Titta på de gröna och gula markeringarna!
+                        </Text>
+                      </View>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.failExplanation}>
+                      {scenario.type === 'shooting' 
+                        ? 'Din linje gick inte till rätt ställe. Försök rita mot målet!'
+                        : scenario.type === 'passing'
+                        ? 'Din linje gick inte till rätt lagkamrat. Försök igen!'
+                        : 'Din markering är inte på rätt ställe. Försök igen!'}
+                    </Text>
+                    <View style={styles.hintBox}>
+                      <Text style={styles.hintText}>💡 Tips:</Text>
+                      <Text style={styles.hintDescription}>{scenario.coaching.tip}</Text>
+                    </View>
+                  </>
+                )}
+                
+                <TouchableOpacity style={styles.tryAgainButton} onPress={resetScenario}>
+                  <Text style={styles.tryAgainButtonText}>Försök Igen</Text>
+                  <Ionicons name="refresh" size={18} color="#fff" />
+                </TouchableOpacity>
               </View>
             </View>
           )}
@@ -471,6 +1013,20 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     marginBottom: 25,
   },
+  // 🧠 Smart Engine Styles
+  smartScore: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#007AFF',
+    marginBottom: 10,
+  },
+  levelUpText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFD700',
+    marginVertical: 10,
+    textAlign: 'center',
+  },
   actionButtons: {
     flexDirection: 'row',
     gap: 15,
@@ -504,6 +1060,65 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: 'bold',
     marginRight: 5,
+  },
+  // Fail Modal Styles
+  failModal: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 30,
+    margin: 20,
+    alignItems: 'center',
+    maxWidth: '90%',
+  },
+  failEmoji: {
+    fontSize: 50,
+    marginBottom: 15,
+  },
+  failTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#FF9500',
+    marginBottom: 15,
+  },
+  failExplanation: {
+    fontSize: 16,
+    color: '#2C3E50',
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: 20,
+  },
+  hintBox: {
+    backgroundColor: '#FFF9E6',
+    padding: 15,
+    borderRadius: 12,
+    marginBottom: 25,
+    width: '100%',
+  },
+  hintText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#FF9500',
+    marginBottom: 8,
+  },
+  hintDescription: {
+    fontSize: 14,
+    color: '#2C3E50',
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  tryAgainButton: {
+    backgroundColor: '#FF9500',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 25,
+    paddingVertical: 14,
+    borderRadius: 20,
+  },
+  tryAgainButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginRight: 8,
   },
 });
 

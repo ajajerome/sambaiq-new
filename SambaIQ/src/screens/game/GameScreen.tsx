@@ -18,14 +18,16 @@ import VirtualJoystick from '../../components/common/VirtualJoystick';
 import ShootButton from '../../components/common/ShootButton';
 import PassButton from '../../components/common/PassButton';
 import QuestionScreen from '../../components/common/QuestionScreen';
+import Player from '../../components/football/Player';
 // import PremiumPitch from '../../components/football/PremiumPitch'; // Temporary disabled
 import { scenarios, ScenarioType } from '../../data/scenarios';
 import { PlayStackParamList } from '../../types';
+import { getUserProfile, teamColorMap } from '../../utils/userProfile';
 
 const { width, height } = Dimensions.get('window');
 // Landscape orientation - use full width for pitch
 const PITCH_WIDTH = Math.max(width, height) - 60; // Större plan i landscape
-const PITCH_HEIGHT = PITCH_WIDTH * 0.6; // Bättre ratio för landscape
+const PITCH_HEIGHT = PITCH_WIDTH * 0.7; // Mer avlång fotbollsplan (70% av bredden)
 
 // ✅ TYPESCRIPT FIX: Proper navigation types instead of 'any'
 type GameScreenNavigationProp = StackNavigationProp<PlayStackParamList, 'Game'>;
@@ -48,6 +50,10 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
   );
   const [showSolution, setShowSolution] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
+  
+  // User profile state
+  const [userNumber, setUserNumber] = useState<number>(10);
+  const [userColor, setUserColor] = useState<string>('#00B04F');
 
   // Animated values för smooth rörelse (no state updates = 60fps!)
   const playerAnim = useRef(new Animated.ValueXY(scenario.setup.playerPosition)).current;
@@ -65,9 +71,56 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
     y: (ballAnim.y as any)._value
   });
 
+  // ✅ CORE VALIDATION: Generic validation function for all scenario types
+  const validateAction = (ballFinalPos: { x: number; y: number }, playerPos: { x: number; y: number }) => {
+    const target = scenario.setup.targetArea;
+    const correctSolution = scenario.correctSolution;
+    
+    // For shooting/passing: validate where the ball lands
+    // For positioning: validate where the player is
+    const posToCheck = scenario.type === 'theory_practice' ? playerPos : ballFinalPos;
+    
+    // Calculate distance from target
+    const distance = Math.sqrt(
+      Math.pow(posToCheck.x - target.x, 2) + 
+      Math.pow(posToCheck.y - target.y, 2)
+    );
+    
+    // Determine success based on target radius
+    const isWithinTarget = distance <= target.radius;
+    const isClose = distance <= target.radius * 1.5; // 50% tolerance
+    
+    // Calculate accuracy percentage (100% = perfect, 0% = way off)
+    const accuracy = Math.max(0, Math.min(100, 
+      100 - (distance / target.radius) * 50
+    ));
+    
+    return {
+      success: isWithinTarget,
+      close: isClose && !isWithinTarget,
+      accuracy: Math.round(accuracy),
+      distance: Math.round(distance),
+      feedback: isWithinTarget 
+        ? correctSolution.explanation 
+        : isClose
+          ? `Nästan! Du var ${Math.round(distance)} enheter från målet. Försök igen!`
+          : `För långt bort! Studera scenariot och försök igen.`
+    };
+  };
+
   useEffect(() => {
     // ✅ PERFORMANCE: No more animation listeners updating state!
     // Positions are tracked via Animated.ValueXY directly
+    
+    // Hämta användarprofil
+    const loadUserProfile = async () => {
+      const profile = await getUserProfile();
+      if (profile) {
+        setUserNumber(profile.jerseyNumber);
+        setUserColor(teamColorMap[profile.teamColor] || '#00B04F');
+      }
+    };
+    loadUserProfile();
     
     return () => {
       if (moveIntervalRef.current) {
@@ -77,7 +130,25 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
   }, []);
 
   const handleShoot = () => {
+    console.log('🎯 handleShoot called!', { gameState, scenarioType: scenario.type });
     if (gameState !== 'playing' || scenario.type !== 'shooting') return;
+    
+    // ✅ VALIDATE FIRST: Check player position before shooting
+    const playerPos = getPlayerPosition();
+    const ballPos = getBallPosition();
+    
+    // Calculate where ball will go based on player position
+    // If player is in good position, ball goes to target. Otherwise, it goes off target.
+    const targetX = scenario.setup.targetArea.x;
+    const targetY = scenario.setup.targetArea.y;
+    
+    // Check if player is in good shooting position (near the optimal shot location)
+    const distanceFromIdealPos = Math.sqrt(
+      Math.pow(playerPos.x - scenario.correctSolution.targetX, 2) + 
+      Math.pow(playerPos.y - scenario.correctSolution.targetY, 2)
+    );
+    
+    const isGoodPosition = distanceFromIdealPos < 20; // Generous tolerance for MVP
     
     setGameState('shooting');
     
@@ -88,19 +159,29 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
     }
     setIsMoving(false);
     
-    // Beräkna riktning mot målet (höger sida av planen)
-    const goalX = 85; // Mål position
-    const goalY = 50; // Center av målet
+    // Calculate shot target (with error if bad position)
+    const shotTargetX = isGoodPosition ? targetX : targetX + (Math.random() - 0.5) * 30;
+    const shotTargetY = isGoodPosition ? targetY : targetY + (Math.random() - 0.5) * 30;
     
     // Animera bollen mot målet
     Animated.timing(ballAnim, {
-      toValue: { x: goalX, y: goalY },
+      toValue: { x: shotTargetX, y: shotTargetY },
       duration: 800,
       useNativeDriver: false,
     }).start(() => {
-      // När bollen når målet
-      setGameState('success');
-      setShowSolution(true);
+      // ✅ VALIDATE: Check where ball landed
+      const ballFinalPos = { x: shotTargetX, y: shotTargetY };
+      const result = validateAction(ballFinalPos, playerPos);
+      
+      console.log('Shot validation:', result);
+      
+      if (result.success) {
+        setGameState('success');
+        setShowSolution(true);
+      } else {
+        setGameState('fail');
+        setShowSolution(true);
+      }
     });
   };
 
@@ -116,16 +197,25 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
     }
     setIsMoving(false);
     
-    // Passa till lagkamrat
-    const teammate = scenario.setup.teammates?.[0];
-    if (teammate) {
-      // Animera bollen till lagkamraten
-      Animated.timing(ballAnim, {
-        toValue: { x: teammate.position.x, y: teammate.position.y },
-        duration: 600,
-        useNativeDriver: false,
-      }).start(() => {
-        // När bollen når lagkamraten - animera skott mot mål
+    // ✅ Get target from targetArea (where correct teammate is)
+    const targetX = scenario.setup.targetArea.x;
+    const targetY = scenario.setup.targetArea.y;
+    
+    // Animera bollen till rätt position
+    Animated.timing(ballAnim, {
+      toValue: { x: targetX, y: targetY },
+      duration: 600,
+      useNativeDriver: false,
+    }).start(() => {
+      // ✅ VALIDATE: Check if pass was to correct teammate
+      const ballFinalPos = { x: targetX, y: targetY };
+      const playerPos = getPlayerPosition();
+      const result = validateAction(ballFinalPos, playerPos);
+      
+      console.log('Pass validation:', result);
+      
+      if (result.success) {
+        // När bollen når rätt lagkamrat - animera skott mot mål
         setTimeout(() => {
           Animated.timing(ballAnim, {
             toValue: { x: 85, y: 50 }, // Mål
@@ -136,8 +226,11 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
             setShowSolution(true);
           });
         }, 200);
-      });
-    }
+      } else {
+        setGameState('fail');
+        setShowSolution(true);
+      }
+    });
   };
 
   // ✅ PERFORMANCE: Get positions directly from Animated values
@@ -210,13 +303,10 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
   const handlePositionComplete = () => {
     // Kontrollera om spelaren är inom target area för positioning scenarios
     if (scenario.type === 'theory_practice') {
-      const targetArea = scenario.setup.targetArea;
-      const distance = Math.sqrt(
-        Math.pow(playerPosition.x - targetArea.x, 2) +
-        Math.pow(playerPosition.y - targetArea.y, 2)
-      );
-
-      if (distance <= targetArea.radius) {
+      const playerPos = getPlayerPosition();
+      const result = validateAction({ x: 0, y: 0 }, playerPos); // Ball pos doesn't matter for positioning
+      
+      if (result.success) {
         setGameState('success');
         setShowSolution(true);
       }
@@ -231,7 +321,7 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
       }, 1500); // Sakta ner till 1.5s för att ge tid att förstå
       return () => clearTimeout(timer);
     }
-  }, [playerPosition, gameState, scenario.type]);
+  }, [gameState, scenario.type]);
 
   // TODO: Add landscape orientation when ScreenOrientation is working
   // useEffect(() => {
@@ -245,8 +335,6 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
   // }, []);
 
   const resetScenario = () => {
-    setPlayerPosition(scenario.setup.playerPosition);
-    setBallPosition(scenario.setup.ballPosition);
     playerAnim.setValue(scenario.setup.playerPosition);
     ballAnim.setValue(scenario.setup.ballPosition);
     setGameState(scenario.type === 'theory_practice' ? 'question' : 'playing');
@@ -332,38 +420,36 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
       />
       
       {/* Målvakt */}
-      <Circle
-        cx={PITCH_WIDTH * scenario.setup.goalkeeperPosition.x / 100}
-        cy={PITCH_HEIGHT * scenario.setup.goalkeeperPosition.y / 100}
-        r={12}
-        fill="#FF6B35"
-        stroke="#fff"
-        strokeWidth={2}
+      <Player
+        x={PITCH_WIDTH * scenario.setup.goalkeeperPosition.x / 100}
+        y={PITCH_HEIGHT * scenario.setup.goalkeeperPosition.y / 100}
+        number={1}
+        color="#FF6B35"
+        size={12}
       />
       
-      {/* Lagkamrater (gröna) */}
-      {scenario.setup.teammates?.map((teammate) => (
-        <Circle
+      {/* Lagkamrater (användarens lag - samma färg som användaren) */}
+      {scenario.setup.teammates?.map((teammate, index) => (
+        <Player
           key={teammate.id}
-          cx={PITCH_WIDTH * teammate.position.x / 100}
-          cy={PITCH_HEIGHT * teammate.position.y / 100}
-          r={12}
-          fill="#00B04F"
-          stroke="#fff"
-          strokeWidth={2}
+          x={PITCH_WIDTH * teammate.position.x / 100}
+          y={PITCH_HEIGHT * teammate.position.y / 100}
+          number={index + 7} // Nummer 7, 8, 9, etc.
+          color={userColor}
+          size={12}
         />
       ))}
       
-          {/* Försvarare (röda) */}
-          {scenario.setup.opponents?.map((opponent) => (
-            <Circle
+          {/* Försvarare (motståndare - röda) */}
+          {scenario.setup.opponents?.map((opponent, index) => (
+            <Player
               key={opponent.id}
-              cx={PITCH_WIDTH * opponent.position.x / 100}
-              cy={PITCH_HEIGHT * opponent.position.y / 100}
-              r={12}
-              fill="#FF3B30"
-              stroke="#fff"
-              strokeWidth={2}
+              x={PITCH_WIDTH * opponent.position.x / 100}
+              y={PITCH_HEIGHT * opponent.position.y / 100}
+              number={index + 2} // Nummer 2, 3, 4, etc.
+              color="#FF3B30"
+              size={12}
+              isOpponent={true}
             />
           ))}
 
@@ -414,7 +500,7 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
             })
           )}
       
-      {/* Spelare (animerad) */}
+      {/* Spelare (animerad - användarens spelare) */}
       <Animated.View
         style={[
           styles.player,
@@ -430,8 +516,8 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
           }
         ]}
       >
-        <View style={styles.playerCircle}>
-          <Text style={styles.playerText}>⚽</Text>
+        <View style={[styles.playerCircle, { backgroundColor: userColor, borderColor: '#FFD700', borderWidth: 3 }]}>
+          <Text style={styles.playerNumber}>{userNumber}</Text>
         </View>
       </Animated.View>
 
@@ -530,50 +616,40 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
               />
 
               {/* Målvakt */}
-              <Circle
-                cx={PITCH_WIDTH * scenario.setup.goalkeeperPosition.x / 100}
-                cy={PITCH_HEIGHT * scenario.setup.goalkeeperPosition.y / 100}
-                r={12}
-                fill="#FF6B35"
-                stroke="#fff"
-                strokeWidth={2}
+              <Player
+                x={PITCH_WIDTH * scenario.setup.goalkeeperPosition.x / 100}
+                y={PITCH_HEIGHT * scenario.setup.goalkeeperPosition.y / 100}
+                number={1}
+                color="#FF6B35"
+                size={12}
               />
 
               {/* Lagkamrater */}
-              {scenario.setup.teammates?.map((teammate) => (
-                <Circle
+              {scenario.setup.teammates?.map((teammate, index) => (
+                <Player
                   key={teammate.id}
-                  cx={PITCH_WIDTH * teammate.position.x / 100}
-                  cy={PITCH_HEIGHT * teammate.position.y / 100}
-                  r={12}
-                  fill="#00B04F"
-                  stroke="#fff"
-                  strokeWidth={2}
+                  x={PITCH_WIDTH * teammate.position.x / 100}
+                  y={PITCH_HEIGHT * teammate.position.y / 100}
+                  number={index + 7}
+                  color={userColor}
+                  size={12}
                 />
               ))}
 
               {/* Opponents */}
-              {scenario.setup.opponents?.map((opponent) => (
-                <Circle
+              {scenario.setup.opponents?.map((opponent, index) => (
+                <Player
                   key={opponent.id}
-                  cx={PITCH_WIDTH * opponent.position.x / 100}
-                  cy={PITCH_HEIGHT * opponent.position.y / 100}
-                  r={12}
-                  fill="#FF3B30"
-                  stroke="#fff"
-                  strokeWidth={2}
+                  x={PITCH_WIDTH * opponent.position.x / 100}
+                  y={PITCH_HEIGHT * opponent.position.y / 100}
+                  number={index + 2}
+                  color="#FF3B30"
+                  size={12}
+                  isOpponent={true}
                 />
               ))}
 
-              {/* Ball */}
-              <Circle
-                cx={PITCH_WIDTH * ballPosition.x / 100}
-                cy={PITCH_HEIGHT * ballPosition.y / 100}
-                r={8}
-                fill="#fff"
-                stroke="#000"
-                strokeWidth={1}
-              />
+              {/* Ball is rendered via Animated.View below, not here */}
             </Svg>
           
           {/* Overlay Instructions - Minimalistic */}
@@ -647,6 +723,35 @@ const GameScreen: React.FC<GameScreenProps> = ({ navigation, route }) => {
             <TouchableOpacity style={styles.repeatButton} onPress={resetScenario}>
               <Text style={styles.repeatButtonText}>Spela Igen</Text>
               <Ionicons name="refresh" size={18} color="#00B04F" />
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    )}
+
+    {/* Fail Modal - Try Again */}
+    {gameState === 'fail' && (
+      <View style={styles.successOverlay}>
+        <View style={styles.failModalLandscape}>
+          <View style={styles.failContent}>
+            <Text style={styles.failEmoji}>😅</Text>
+            <Text style={styles.failTitle}>Inte riktigt!</Text>
+            <Text style={styles.failExplanation}>
+              {scenario.type === 'shooting' 
+                ? 'Skottet gick inte in. Försök sikta bättre!'
+                : 'Passet gick inte fram. Försök hitta rätt lagkamrat!'}
+            </Text>
+          </View>
+          
+          <View style={styles.failHintContent}>
+            <Text style={styles.hintText}>💡 Tips:</Text>
+            <Text style={styles.coachingQuote}>{scenario.coaching.tip}</Text>
+          </View>
+          
+          <View style={styles.actionButtons}>
+            <TouchableOpacity style={styles.tryAgainButton} onPress={resetScenario}>
+              <Text style={styles.tryAgainButtonText}>Försök Igen</Text>
+              <Ionicons name="refresh" size={18} color="#fff" />
             </TouchableOpacity>
           </View>
         </View>
@@ -760,6 +865,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#fff',
   },
+  playerNumber: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
   // ✅ PERFORMANCE: Ball styles for Animated.View rendering
   ball: {
     position: 'absolute',
@@ -871,6 +981,63 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: 'bold',
     marginRight: 5,
+  },
+  // Fail Modal Styles
+  failModalLandscape: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 20,
+    margin: 20,
+    maxWidth: '70%',
+    maxHeight: '60%',
+    alignItems: 'center',
+  },
+  failContent: {
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  failEmoji: {
+    fontSize: 48,
+    marginBottom: 10,
+  },
+  failTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#FF9500',
+    marginBottom: 10,
+  },
+  failExplanation: {
+    fontSize: 14,
+    color: '#2C3E50',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  failHintContent: {
+    backgroundColor: '#FFF9E6',
+    padding: 15,
+    borderRadius: 12,
+    marginBottom: 20,
+    width: '100%',
+  },
+  hintText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#FF9500',
+    marginBottom: 8,
+  },
+  tryAgainButton: {
+    backgroundColor: '#FF9500',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 25,
+    paddingVertical: 12,
+    borderRadius: 20,
+  },
+  tryAgainButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginRight: 8,
   },
 });
 

@@ -497,3 +497,7 @@ eas build --platform ios --profile development
 
 **That's it! You're testing on real iOS within 5 minutes.** 🚀⚽
 
+
+
+
+

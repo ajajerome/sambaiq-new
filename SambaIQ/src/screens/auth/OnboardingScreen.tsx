@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { 
   View, 
   Text, 
@@ -26,9 +26,11 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
   const [selectedAge, setSelectedAge] = useState<number | null>(null);
   const [selectedPosition, setSelectedPosition] = useState<string | null>(null);
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
+  const [selectedNumber, setSelectedNumber] = useState<number | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [playerName, setPlayerName] = useState('');
 
-  const fadeAnim = new Animated.Value(1);
+  const fadeAnim = useRef(new Animated.Value(1)).current;
 
   const onboardingSteps = [
     {
@@ -42,6 +44,18 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
       subtitle: 'Vi anpassar svårighetsgraden',
       description: 'Välj din ålder så vi kan ge dig perfekta utmaningar',
       component: 'age'
+    },
+    {
+      title: 'Välj ditt tröjnummer! 🔢',
+      subtitle: 'Ditt personliga nummer',
+      description: 'Vilket nummer vill du ha på tröjan?',
+      component: 'number'
+    },
+    {
+      title: 'Välj din lagfärg! 🎨',
+      subtitle: 'Din lagets färg',
+      description: 'Vilken färg ska ditt lag ha?',
+      component: 'color'
     },
     {
       title: 'Vilken position gillar du? ⚽',
@@ -69,6 +83,26 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
     { range: '13-16', label: '13-16 år', value: 14 }
   ];
 
+  const jerseyNumbers = [
+    { number: 7, label: 'Nummer 7', description: 'Ronaldos nummer' },
+    { number: 10, label: 'Nummer 10', description: 'Messis nummer' },
+    { number: 9, label: 'Nummer 9', description: 'Klassisk anfallare' },
+    { number: 11, label: 'Nummer 11', description: 'Neymar Jr.' },
+    { number: 4, label: 'Nummer 4', description: 'Försvarare/Kapten' },
+    { number: 6, label: 'Nummer 6', description: 'Mittfältare' },
+  ];
+
+  const teamColors = [
+    { id: 'blue', name: 'Blå', color: '#007AFF', description: 'Som Chelsea/Everton' },
+    { id: 'red', name: 'Röd', color: '#FF3B30', description: 'Som Liverpool/Man Utd' },
+    { id: 'green', name: 'Grön', color: '#00B04F', description: 'Som Nigeria/Saudiarabien' },
+    { id: 'yellow', name: 'Gul', color: '#FFD700', description: 'Som Brasilien/Dortmund' },
+    { id: 'white', name: 'Vit', color: '#FFFFFF', description: 'Som Real Madrid' },
+    { id: 'black', name: 'Svart', color: '#1C1C1E', description: 'Som Juventus/Newcastle' },
+    { id: 'orange', name: 'Orange', color: '#FF9500', description: 'Som Nederländerna' },
+    { id: 'purple', name: 'Lila', color: '#AF52DE', description: 'Som Fiorentina' }
+  ];
+
   const positions = [
     { id: 'goalkeeper', label: 'Målvakt', icon: '🥅' },
     { id: 'defender', label: 'Försvarare', icon: '🛡️' },
@@ -77,59 +111,79 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
   ];
 
   const nextStep = async () => {
+    console.log('nextStep called, currentStep:', currentStep, 'selectedRegion:', selectedRegion);
     if (currentStep === onboardingSteps.length - 1) {
       // Save onboarding completion and user preferences
-      await AsyncStorage.setItem('onboarding_completed', 'true');
-      if (selectedAge) {
-        await AsyncStorage.setItem('user_age', selectedAge.toString());
-      }
-      if (selectedPosition) {
-        await AsyncStorage.setItem('user_position', selectedPosition);
-      }
-      if (selectedRegion) {
-        await AsyncStorage.setItem('user_region', selectedRegion);
-        
-        // Spara kulturella inställningar
-        const region = footballRegions.find(r => r.id === selectedRegion);
-        if (region) {
-          const culturalSettings = {
-            region_id: selectedRegion,
-            specialization_approach: region.ageApproach.specialization,
-            position_focus_age: region.ageApproach.positionAge
-          };
-          await AsyncStorage.setItem('cultural_settings', JSON.stringify(culturalSettings));
+      try {
+        await AsyncStorage.setItem('onboarding_completed', 'true');
+        if (selectedAge) {
+          await AsyncStorage.setItem('user_age', selectedAge.toString());
         }
+        if (selectedNumber) {
+          await AsyncStorage.setItem('user_number', selectedNumber.toString());
+        }
+        if (selectedColor) {
+          await AsyncStorage.setItem('user_color', selectedColor);
+        }
+        if (selectedPosition) {
+          await AsyncStorage.setItem('user_position', selectedPosition);
+        }
+        if (selectedRegion) {
+          await AsyncStorage.setItem('user_region', selectedRegion);
+          
+          // Spara kulturella inställningar
+          const region = footballRegions.find(r => r.id === selectedRegion);
+          if (region) {
+            const culturalSettings = {
+              region_id: selectedRegion,
+              specialization_approach: region.ageApproach.specialization,
+              position_focus_age: region.ageApproach.positionAge
+            };
+            await AsyncStorage.setItem('cultural_settings', JSON.stringify(culturalSettings));
+          }
+        }
+        
+        console.log('Onboarding completed! Navigating to main app...');
+        // Simply reload the page - AppNavigator will detect the change automatically
+        window.location.reload();
+      } catch (error) {
+        console.error('Error saving onboarding data:', error);
       }
-      
-      // Navigate to main app
-      navigation.replace('Main');
     } else {
+      // Animate and then update step
       Animated.sequence([
         Animated.timing(fadeAnim, {
           toValue: 0,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: false, // Web compatibility
         }),
         Animated.timing(fadeAnim, {
           toValue: 1,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: false, // Web compatibility
         })
-      ]).start();
-      
-      setCurrentStep(currentStep + 1);
+      ]).start(() => {
+        // Update step after animation completes
+        setCurrentStep(currentStep + 1);
+      });
     }
   };
 
   const canProceed = () => {
-    switch (currentStep) {
-      case 0: return true;
-      case 1: return selectedAge !== null;
-      case 2: return selectedPosition !== null;
-      case 3: return selectedRegion !== null;
-      case 4: return true;
-      default: return false;
-    }
+    const result = (() => {
+      switch (currentStep) {
+        case 0: return true; // Welcome
+        case 1: return selectedAge !== null; // Age
+        case 2: return selectedNumber !== null; // Jersey number
+        case 3: return selectedColor !== null; // Team color
+        case 4: return selectedPosition !== null; // Position
+        case 5: return selectedRegion !== null; // Region
+        case 6: return true; // Ready
+        default: return false;
+      }
+    })();
+    console.log('canProceed:', result, 'step:', currentStep);
+    return result;
   };
 
   const renderWelcome = () => (
@@ -183,6 +237,86 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
     </View>
   );
 
+  const renderNumberSelection = () => (
+    <View style={styles.contentContainer}>
+      <Text style={styles.title}>{onboardingSteps[currentStep].title}</Text>
+      <Text style={styles.description}>{onboardingSteps[currentStep].description}</Text>
+      
+      <ScrollView 
+        style={styles.numberScrollView}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.numberContainer}
+      >
+        {jerseyNumbers.map((jersey) => (
+          <TouchableOpacity
+            key={jersey.number}
+            style={[
+              styles.numberOption,
+              selectedNumber === jersey.number && styles.selectedNumberOption
+            ]}
+            onPress={() => setSelectedNumber(jersey.number)}
+          >
+            <Text style={[
+              styles.numberText,
+              selectedNumber === jersey.number && styles.selectedNumberText
+            ]}>
+              {jersey.number}
+            </Text>
+            <Text style={[
+              styles.numberDescription,
+              selectedNumber === jersey.number && styles.selectedNumberDescription
+            ]}>
+              {jersey.description}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+
+  const renderColorSelection = () => (
+    <View style={styles.contentContainer}>
+      <Text style={styles.title}>{onboardingSteps[currentStep].title}</Text>
+      <Text style={styles.description}>{onboardingSteps[currentStep].description}</Text>
+      
+      <ScrollView 
+        style={styles.colorScrollView}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.colorContainer}
+      >
+        {teamColors.map((teamColor) => (
+          <TouchableOpacity
+            key={teamColor.id}
+            style={[
+              styles.colorOption,
+              selectedColor === teamColor.id && styles.selectedColorOption,
+              { borderColor: teamColor.color }
+            ]}
+            onPress={() => setSelectedColor(teamColor.id)}
+          >
+            <View 
+              style={[
+                styles.colorCircle,
+                { backgroundColor: teamColor.color }
+              ]}
+            />
+            <View style={styles.colorInfo}>
+              <Text style={[
+                styles.colorName,
+                selectedColor === teamColor.id && styles.selectedColorName
+              ]}>
+                {teamColor.name}
+              </Text>
+              <Text style={styles.colorDescription}>
+                {teamColor.description}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+
   const renderPositionSelection = () => (
     <View style={styles.contentContainer}>
       <Text style={styles.title}>{onboardingSteps[currentStep].title}</Text>
@@ -229,7 +363,10 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
               selectedRegion === region.id && styles.selectedRegionOption,
               { borderColor: region.colors.primary }
             ]}
-            onPress={() => setSelectedRegion(region.id)}
+            onPress={() => {
+              console.log('Region selected:', region.id);
+              setSelectedRegion(region.id);
+            }}
           >
             <View style={styles.regionHeader}>
               <Text style={styles.regionFlag}>{region.flag}</Text>
@@ -265,23 +402,29 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
     </View>
   );
 
-  const renderReady = () => (
-    <View style={styles.contentContainer}>
-      <Text style={styles.welcomeEmoji}>🎉</Text>
-      <Text style={styles.title}>{onboardingSteps[currentStep].title}</Text>
-      <Text style={styles.description}>
-        Perfekt! Du är {selectedAge} år, spelar {positions.find(p => p.id === selectedPosition)?.label.toLowerCase()}, och följer {footballRegions.find(r => r.id === selectedRegion)?.shortName} fotbollsfilosofi.
-      </Text>
-      <Text style={styles.description}>
-        {onboardingSteps[currentStep].description}
-      </Text>
-    </View>
-  );
+  const renderReady = () => {
+    const selectedColorData = teamColors.find(c => c.id === selectedColor);
+    return (
+      <View style={styles.contentContainer}>
+        <Text style={styles.welcomeEmoji}>🎉</Text>
+        <Text style={styles.title}>{onboardingSteps[currentStep].title}</Text>
+        <Text style={styles.description}>
+          Perfekt! Du är {selectedAge} år, spelar med nummer {selectedNumber} i {selectedColorData?.name.toLowerCase()}, 
+          spelar {positions.find(p => p.id === selectedPosition)?.label.toLowerCase()}, och följer {footballRegions.find(r => r.id === selectedRegion)?.shortName} fotbollsfilosofi.
+        </Text>
+        <Text style={styles.description}>
+          {onboardingSteps[currentStep].description}
+        </Text>
+      </View>
+    );
+  };
 
   const renderCurrentStep = () => {
     switch (onboardingSteps[currentStep].component) {
       case 'welcome': return renderWelcome();
       case 'age': return renderAgeSelection();
+      case 'number': return renderNumberSelection();
+      case 'color': return renderColorSelection();
       case 'position': return renderPositionSelection();
       case 'region': return renderRegionSelection();
       case 'ready': return renderReady();
@@ -315,8 +458,12 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
               styles.nextButton,
               !canProceed() && styles.disabledButton
             ]}
-            onPress={nextStep}
+            onPress={() => {
+              console.log('Next button pressed');
+              nextStep();
+            }}
             disabled={!canProceed()}
+            activeOpacity={0.7}
           >
             <Text style={styles.nextButtonText}>
               {currentStep === onboardingSteps.length - 1 ? 'Börja spela!' : 'Nästa'}
@@ -342,6 +489,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    maxHeight: '80%', // Ensure bottom button is visible
   },
   welcomeEmoji: {
     fontSize: 48,
@@ -444,6 +592,8 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     paddingBottom: 40,
+    paddingTop: 20,
+    backgroundColor: 'transparent',
   },
   progressContainer: {
     flexDirection: 'row',
@@ -486,10 +636,106 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   
+  // Number Selection Styles
+  numberScrollView: {
+    width: '100%',
+    maxHeight: '100%',
+  },
+  numberContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+  },
+  numberOption: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    borderRadius: 15,
+    padding: 15,
+    margin: 8,
+    width: (width - 80) / 3,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  selectedNumberOption: {
+    backgroundColor: 'rgba(255, 255, 255, 0.4)',
+    borderColor: '#fff',
+    borderWidth: 3,
+  },
+  numberText: {
+    fontSize: 36,
+    fontWeight: 'bold',
+    color: '#fff',
+  },
+  selectedNumberText: {
+    color: '#fff',
+  },
+  numberDescription: {
+    fontSize: 11,
+    color: 'rgba(255, 255, 255, 0.8)',
+    textAlign: 'center',
+    marginTop: 5,
+  },
+  selectedNumberDescription: {
+    color: '#fff',
+  },
+
+  // Color Selection Styles
+  colorScrollView: {
+    width: '100%',
+    maxHeight: '100%',
+  },
+  colorContainer: {
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+  },
+  colorOption: {
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    borderRadius: 15,
+    padding: 15,
+    marginVertical: 8,
+    borderWidth: 3,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  selectedColorOption: {
+    backgroundColor: 'rgba(255, 255, 255, 1)',
+    borderWidth: 4,
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+  },
+  colorCircle: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    marginRight: 15,
+    borderWidth: 2,
+    borderColor: 'rgba(0, 0, 0, 0.1)',
+  },
+  colorInfo: {
+    flex: 1,
+  },
+  colorName: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#2C3E50',
+  },
+  selectedColorName: {
+    color: '#007AFF',
+  },
+  colorDescription: {
+    fontSize: 14,
+    color: '#7F8C8D',
+    marginTop: 2,
+  },
+  
   // Region Selection Styles
   regionScrollView: {
-    flex: 1,
     width: '100%',
+    maxHeight: '100%',
   },
   regionContainer: {
     paddingHorizontal: 20,

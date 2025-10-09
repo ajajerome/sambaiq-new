@@ -124,16 +124,26 @@ export default function AppNavigator() {
       } catch (error) {
         // ✅ PRODUCTION FIX: Error logging removed (use Sentry in production)
         // TODO: Add error tracking service integration
+        console.warn('AsyncStorage error, defaulting to onboarding:', error);
         setIsOnboarded(false); // Default to showing onboarding
       }
     };
 
-    checkOnboarding();
+    // Small delay to ensure AsyncStorage is ready
+    setTimeout(() => {
+      checkOnboarding();
+    }, 100);
   }, []);
 
   // Show loading while checking onboarding status
   if (isOnboarded === null) {
-    return null; // Or a loading screen
+    return (
+      <NavigationContainer>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    ); // Temporary fix: show onboarding while loading
   }
 
   return (

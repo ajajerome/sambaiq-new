@@ -31,7 +31,7 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
 
   const panResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => !disabled,
-    onMoveShouldSetPanResponder: () => !disabled && isDrawing,
+    onMoveShouldSetPanResponder: () => !disabled, // Viktigt: Tillåt alltid move när inte disabled
 
     onPanResponderGrant: (event) => {
       if (disabled) return;
@@ -129,7 +129,12 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
 
   return (
     <View style={[styles.container, { width, height }]} {...panResponder.panHandlers}>
-      <Svg width={width} height={height} style={StyleSheet.absoluteFillObject}>
+      <Svg 
+        width={width} 
+        height={height} 
+        style={StyleSheet.absoluteFillObject}
+        pointerEvents="none"
+      >
         {children}
         
         {/* Current drawing path */}

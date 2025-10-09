@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { scenarios as scenariosData } from '../../data/scenarios';
 
 const { width } = Dimensions.get('window');
 
@@ -18,108 +19,49 @@ interface PlayScreenProps {
 }
 
 const PlayScreen: React.FC<PlayScreenProps> = ({ navigation }) => {
-  const [selectedCategory, setSelectedCategory] = useState('recommended');
+  const [selectedCategory, setSelectedCategory] = useState('all');
 
-  // Mock scenarios data
+  // Convert scenarios data to display format
+  const convertScenarioToDisplayFormat = (scenario: any) => {
+    const getCategoryName = (type: string) => {
+      switch(type) {
+        case 'shooting': return 'Skjutning';
+        case 'passing': return 'Passningar';
+        case 'positioning': return 'Positionering';
+        case 'theory_practice': return 'Teori + Praktik';
+        default: return 'Taktik';
+      }
+    };
+
+    return {
+      id: scenario.id,
+      title: scenario.title,
+      description: scenario.description,
+      difficulty: scenario.difficulty,
+      xp: scenario.xp,
+      completedBy: Math.floor(Math.random() * 40 + 40), // Mock completion rate
+      ageGroup: scenario.ageGroup,
+      category: getCategoryName(scenario.type),
+      estimatedTime: Math.ceil(scenario.difficulty / 2) + 2, // Estimated minutes
+      isCompleted: false
+    };
+  };
+
+  // Organize scenarios by category
+  const allScenariosArray = Object.values(scenariosData).map(convertScenarioToDisplayFormat);
+  
   const scenarios = {
-    recommended: [
-      {
-        id: 'scenario_1',
-        title: 'Ditt Första Mål',
-        description: 'Du har bollen framför målet. Visa att du kan göra mål!',
-        difficulty: 1,
-        xp: 50,
-        completedBy: 89,
-        ageGroup: '7-9',
-        category: 'Grundläggande',
-        estimatedTime: 2,
-        isCompleted: false
-      },
-      {
-        id: '2', 
-        title: 'Hjälp din Kompis',
-        description: 'Din lagkamrat är fri. Kan du passa bollen rätt?',
-        difficulty: 2,
-        xp: 75,
-        completedBy: 76,
-        ageGroup: '7-9',
-        category: 'Lagarbete',
-        estimatedTime: 3,
-        isCompleted: true
-      },
-      {
-        id: 'scenario_2',
-        title: 'Hjälp din Kompis',
-        description: 'Din lagkamrat Marcus är helt fri framför mål! Passa bollen till honom.',
-        difficulty: 2,
-        xp: 75,
-        completedBy: 68,
-        ageGroup: '7-9',
-        category: 'Lagarbete',
-        estimatedTime: 3,
-        isCompleted: false
-      },
-      {
-        id: 'scenario_3',
-        title: 'Smart Försvar',
-        description: 'Lär dig rätt defensiv positionering mot anfallare. Var ska du stå?',
-        difficulty: 3,
-        xp: 100,
-        completedBy: 42,
-        ageGroup: '10-12',
-        category: 'Taktik',
-        estimatedTime: 4,
-        isCompleted: false
-      },
-      {
-        id: '3',
-        title: 'Försvara Målet',
-        description: 'Motståndaren anfaller! Stoppa dem från att göra mål.',
-        difficulty: 2,
-        xp: 75,
-        completedBy: 65,
-        ageGroup: '7-9', 
-        category: 'Försvar',
-        estimatedTime: 3,
-        isCompleted: false
-      }
-    ],
-    daily: [
-      {
-        id: 'daily_1',
-        title: 'Dagens Utmaning: Perfekt Pass',
-        description: 'Gör 5 korrekta passningar för att klara utmaningen!',
-        difficulty: 3,
-        xp: 100,
-        completedBy: 45,
-        ageGroup: '10-12',
-        category: 'Daglig Utmaning',
-        estimatedTime: 5,
-        isCompleted: false,
-        isDaily: true
-      }
-    ],
-    new: [
-      {
-        id: '4',
-        title: 'Offside Träning',
-        description: 'Lär dig när du kan springa och när du måste vänta.',
-        difficulty: 3,
-        xp: 100,
-        completedBy: 23,
-        ageGroup: '10-12',
-        category: 'Regler',
-        estimatedTime: 4,
-        isCompleted: false,
-        isNew: true
-      }
-    ]
+    all: allScenariosArray,
+    beginners: allScenariosArray.filter(s => s.ageGroup === '7-9'),
+    intermediate: allScenariosArray.filter(s => s.ageGroup === '10-12'),
+    advanced: allScenariosArray.filter(s => s.ageGroup === '13-16')
   };
 
   const categories = [
-    { id: 'recommended', title: 'Rekommenderade', icon: 'star' },
-    { id: 'daily', title: 'Dagens', icon: 'calendar' },
-    { id: 'new', title: 'Nya', icon: 'sparkles' }
+    { id: 'all', title: 'Alla Scenarios', icon: 'list' },
+    { id: 'beginners', title: 'Nybörjare (7-9)', icon: 'star' },
+    { id: 'intermediate', title: 'Mellan (10-12)', icon: 'trophy' },
+    { id: 'advanced', title: 'Avancerad (13-16)', icon: 'flame' }
   ];
 
   const getDifficultyColor = (difficulty: number) => {
