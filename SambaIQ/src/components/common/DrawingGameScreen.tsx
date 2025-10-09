@@ -310,7 +310,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     let isCorrect = false;
     
     if (scenario.type === 'shooting' || scenario.type === 'passing') {
-      // 🎯 ULTRA SIMPLE VALIDATION - Just check general direction
+      // 🎯 COMPREHENSIVE VALIDATION (restored now that path parsing works)
       const playerY = scenario.setup.playerPosition.y;
       const targetY = scenario.setup.targetArea.y;
       const playerX = scenario.setup.playerPosition.x;
@@ -323,44 +323,67 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         drawEnd: { x: endPercent.x.toFixed(1), y: endPercent.y.toFixed(1) }
       });
       
-      // ULTRA GENEROUS: Just check if line goes towards target
-      const drewTowardsTarget = 
-        (targetY < playerY && endPercent.y < startPercent.y + 10) || // Target above: drew upward
-        (targetY > playerY && endPercent.y > startPercent.y - 10) || // Target below: drew downward  
-        (Math.abs(targetY - playerY) < 10); // Target lateral: any direction OK
+      // Determine expected direction based on actual positions
+      const isTargetAbove = targetY < playerY - 5;
+      const isTargetBelow = targetY > playerY + 5;
+      const isLateral = !isTargetAbove && !isTargetBelow;
       
-      // Check if started anywhere near player (VERY generous)
-      const startDist = Math.sqrt(
+      // Check if drawing direction matches expected direction
+      const drawingDeltaY = endPercent.y - startPercent.y;
+      const drewUpward = drawingDeltaY < -2; // Small threshold for noise
+      const drewDownward = drawingDeltaY > 2;
+      
+      let directionCorrect = false;
+      if (isTargetAbove) {
+        directionCorrect = drewUpward;
+      } else if (isTargetBelow) {
+        directionCorrect = drewDownward;
+      } else {
+        directionCorrect = true; // Lateral - direction doesn't matter
+      }
+      
+      // Distance validation
+      const startDistFromPlayer = Math.sqrt(
         Math.pow(startPercent.x - playerX, 2) +
         Math.pow(startPercent.y - playerY, 2)
       );
       
-      // Check if ended anywhere near target (VERY generous)
-      const endDist = Math.sqrt(
+      const endDistFromTarget = Math.sqrt(
         Math.pow(endPercent.x - targetX, 2) +
         Math.pow(endPercent.y - targetY, 2)
       );
       
-      const radius = scenario.setup.targetArea.radius || 15;
-      const startedNearPlayer = startDist <= 50; // VERY generous
-      const endedNearTarget = endDist <= (radius + 40); // VERY generous
+      const targetRadius = scenario.setup.targetArea.radius || 10;
+      const startIsNearPlayer = startDistFromPlayer <= 35;
+      const endIsAtTarget = endDistFromTarget <= (targetRadius + 20);
       
-      // ✅ PASS if ANY of these:
-      // 1. Drew in right direction AND started near player
-      // 2. Ended near target (regardless of start)
-      // 3. Both near enough
-      isCorrect = 
-        (drewTowardsTarget && startedNearPlayer) ||
-        endedNearTarget ||
-        (startDist <= 60 && endDist <= 50);
+      // Zone validation as fallback
+      const startZoneOK = startZone === playerZone;
+      const endZoneOK = endZone === targetZone;
+      
+      // Final validation: Multiple ways to succeed
+      const goodStart = startIsNearPlayer || startZoneOK;
+      const goodEnd = endIsAtTarget || endZoneOK;
+      
+      // Pass if: correct direction AND (good start OR good end)
+      isCorrect = directionCorrect && (goodStart || goodEnd);
+      
+      // OR pass if both endpoints are good (even if direction slightly off)
+      if (!isCorrect && goodStart && goodEnd) {
+        isCorrect = true;
+      }
       
       console.log('🎯 Validation Result:', {
-        drewTowardsTarget,
-        startDist: startDist.toFixed(1),
-        startedNearPlayer,
-        endDist: endDist.toFixed(1),
-        endedNearTarget,
-        '⭐ RESULT': isCorrect ? '✅ CORRECT!' : '❌ Try again'
+        isTargetAbove,
+        isTargetBelow,
+        drewUpward,
+        drewDownward,
+        directionCorrect,
+        startDist: startDistFromPlayer.toFixed(1),
+        startOK: goodStart,
+        endDist: endDistFromTarget.toFixed(1),
+        endOK: goodEnd,
+        '⭐ RESULT': isCorrect ? '✅ CORRECT!' : '❌ INCORRECT'
       });
     } else if (scenario.type === 'theory_practice') {
       // För positioning: Kolla om ritningen är i rätt zon
