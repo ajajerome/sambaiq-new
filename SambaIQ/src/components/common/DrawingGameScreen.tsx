@@ -302,20 +302,22 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     let isCorrect = false;
     
     if (scenario.type === 'shooting' || scenario.type === 'passing') {
-      // 🎯 DYNAMIC DIRECTION VALIDATION
+      // 🎯 SUPER GENEROUS VALIDATION
       // Determine expected direction based on actual positions
       const playerY = scenario.setup.playerPosition.y;
       const targetY = scenario.setup.targetArea.y;
+      const playerX = scenario.setup.playerPosition.x;
+      const targetX = scenario.setup.targetArea.x;
       
       // Calculate if target is above, below, or lateral to player
-      const isTargetAbove = targetY < playerY - 10; // Target is UP (attack top goal)
-      const isTargetBelow = targetY > playerY + 10; // Target is DOWN (attack bottom goal)
-      const isLateral = !isTargetAbove && !isTargetBelow; // Side pass
+      const isTargetAbove = targetY < playerY - 5; // More generous: 5 instead of 10
+      const isTargetBelow = targetY > playerY + 5; // More generous
+      const isLateral = !isTargetAbove && !isTargetBelow;
       
-      // Check if drawing direction matches expected direction
+      // Check if drawing direction matches expected direction (VERY generous)
       const drawingDeltaY = endPercent.y - startPercent.y;
-      const drewUpward = drawingDeltaY < -5; // Drew toward top
-      const drewDownward = drawingDeltaY > 5; // Drew toward bottom
+      const drewUpward = drawingDeltaY < 0; // ANY upward movement counts
+      const drewDownward = drawingDeltaY > 0; // ANY downward movement counts
       
       let directionCorrect = false;
       if (isTargetAbove) {
@@ -323,40 +325,49 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       } else if (isTargetBelow) {
         directionCorrect = drewDownward; // Should draw DOWN
       } else {
-        directionCorrect = true; // Lateral pass - any direction OK
+        directionCorrect = true; // Lateral - always OK
       }
       
-      // 📏 DISTANCE VALIDATION
-      // Calculate actual distances
+      // 📏 VERY GENEROUS DISTANCE VALIDATION
       const startDistFromPlayer = Math.sqrt(
-        Math.pow(startPercent.x - scenario.setup.playerPosition.x, 2) +
-        Math.pow(startPercent.y - scenario.setup.playerPosition.y, 2)
+        Math.pow(startPercent.x - playerX, 2) +
+        Math.pow(startPercent.y - playerY, 2)
       );
       
       const endDistFromTarget = Math.sqrt(
-        Math.pow(endPercent.x - scenario.setup.targetArea.x, 2) +
-        Math.pow(endPercent.y - scenario.setup.targetArea.y, 2)
+        Math.pow(endPercent.x - targetX, 2) +
+        Math.pow(endPercent.y - targetY, 2)
       );
       
-      // GENEROUS tolerance
+      // SUPER GENEROUS tolerance
       const targetRadius = scenario.setup.targetArea.radius || 10;
-      const startIsNearPlayer = startDistFromPlayer <= 35;
-      const endIsAtTarget = endDistFromTarget <= (targetRadius + 20);
+      const startIsNearPlayer = startDistFromPlayer <= 45; // Increased from 35
+      const endIsAtTarget = endDistFromTarget <= (targetRadius + 30); // Increased from +20
       
       // Zone validation as alternative
       const startZoneOK = startZone === playerZone;
       const endZoneOK = endZone === targetZone;
       
-      // ✅ FINAL VALIDATION
-      // Must: Start near player AND End at target AND Draw correct direction
-      isCorrect = directionCorrect && 
-                  (startIsNearPlayer || startZoneOK) && 
-                  (endIsAtTarget || endZoneOK);
+      // ✅ FINAL VALIDATION (More forgiving logic)
+      // Pass if: (Good start OR good end) AND correct general direction
+      const goodStart = startIsNearPlayer || startZoneOK;
+      const goodEnd = endIsAtTarget || endZoneOK;
       
-      // Debug logging
+      // Accept if direction is correct AND at least one endpoint is good
+      isCorrect = directionCorrect && (goodStart || goodEnd);
+      
+      // OR accept if BOTH endpoints are good (even if direction slightly off)
+      if (!isCorrect && goodStart && goodEnd) {
+        isCorrect = true;
+      }
+      
+      // Debug logging (always show in console for testing)
       console.log('🎯 Drawing Validation:', {
-        playerY,
-        targetY,
+        scenario: scenario.id,
+        playerPos: { x: playerX, y: playerY },
+        targetPos: { x: targetX, y: targetY },
+        drawStart: { x: startPercent.x.toFixed(1), y: startPercent.y.toFixed(1) },
+        drawEnd: { x: endPercent.x.toFixed(1), y: endPercent.y.toFixed(1) },
         isTargetAbove,
         isTargetBelow,
         isLateral,
@@ -364,8 +375,10 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         drewDownward,
         directionCorrect,
         startDist: startDistFromPlayer.toFixed(1),
+        startOK: goodStart,
         endDist: endDistFromTarget.toFixed(1),
-        isCorrect
+        endOK: goodEnd,
+        '⭐ RESULT': isCorrect ? '✅ CORRECT' : '❌ INCORRECT'
       });
     } else if (scenario.type === 'theory_practice') {
       // För positioning: Kolla om ritningen är i rätt zon
