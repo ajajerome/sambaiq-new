@@ -9,7 +9,7 @@ import {
   Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Rect, Circle, Line, Path, Defs, LinearGradient, Stop, Polygon } from 'react-native-svg';
+import Svg, { Rect, Circle, Line, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import DrawingCanvas from './DrawingCanvas';
 import QuestionScreen from './QuestionScreen';
 import Player from '../football/Player';
@@ -388,23 +388,18 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
 
   const renderFootballPitch = () => (
     <>
-      {/* ==== GRADIENTS FOR 3D EFFECT ==== */}
+      {/* ============================================ */}
+      {/* GRADIENTS & BACKGROUND                       */}
+      {/* ============================================ */}
       <Defs>
-        {/* Grass gradient */}
         <LinearGradient id="grassGradient" x1="0%" y1="0%" x2="0%" y2="100%">
           <Stop offset="0%" stopColor="#2D7A3E" stopOpacity="1" />
           <Stop offset="50%" stopColor="#239B3E" stopOpacity="1" />
           <Stop offset="100%" stopColor="#2D7A3E" stopOpacity="1" />
         </LinearGradient>
-        
-        {/* Goal net depth gradient */}
-        <LinearGradient id="goalDepth" x1="0%" y1="0%" x2="100%" y2="100%">
-          <Stop offset="0%" stopColor="rgba(0,0,0,0.6)" stopOpacity="1" />
-          <Stop offset="100%" stopColor="rgba(0,0,0,0.3)" stopOpacity="1" />
-        </LinearGradient>
       </Defs>
       
-      {/* ==== GRASS BACKGROUND ==== */}
+      {/* Grass background */}
       <Rect
         x={0}
         y={0}
@@ -413,7 +408,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         fill="url(#grassGradient)"
       />
       
-      {/* Grass stripes for realism */}
+      {/* Grass stripes */}
       {[0, 1, 2, 3, 4, 5, 6].map((i) => (
         <Rect
           key={`stripe-${i}`}
@@ -425,8 +420,11 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         />
       ))}
       
-      {/* ==== PITCH MARKINGS (WHITE LINES) ==== */}
-      {/* Outer boundary - goal line IS the outer boundary */}
+      {/* ============================================ */}
+      {/* PITCH MARKINGS                               */}
+      {/* ============================================ */}
+      
+      {/* Outer boundary */}
       <Rect
         x={PITCH_WIDTH * 0.05}
         y={PITCH_HEIGHT * 0.07}
@@ -465,7 +463,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         fill="rgba(255, 255, 255, 0.9)"
       />
       
-      {/* Top penalty area */}
+      {/* Penalty areas */}
       <Rect
         x={PITCH_WIDTH * 0.3}
         y={PITCH_HEIGHT * 0.07}
@@ -475,8 +473,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         stroke="rgba(255, 255, 255, 0.9)"
         strokeWidth={2}
       />
-      
-      {/* Bottom penalty area */}
       <Rect
         x={PITCH_WIDTH * 0.3}
         y={PITCH_HEIGHT * 0.78}
@@ -487,8 +483,11 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         strokeWidth={2}
       />
       
-      {/* ==== TOP GOAL ==== */}
-      {/* Simple goal rectangle - behind goal line */}
+      {/* ============================================ */}
+      {/* GOALS                                        */}
+      {/* ============================================ */}
+      
+      {/* Top goal */}
       <Rect
         x={PITCH_WIDTH * 0.35}
         y={PITCH_HEIGHT * 0.03}
@@ -499,8 +498,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         strokeWidth={3}
       />
       
-      {/* ==== BOTTOM GOAL ==== */}
-      {/* Simple goal rectangle - behind goal line */}
+      {/* Bottom goal */}
       <Rect
         x={PITCH_WIDTH * 0.35}
         y={PITCH_HEIGHT * 0.93}
@@ -511,7 +509,10 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         strokeWidth={3}
       />
       
-      {/* ==== ATTACK DIRECTION INDICATOR ==== */}
+      {/* ============================================ */}
+      {/* ATTACK DIRECTION INDICATOR                   */}
+      {/* ============================================ */}
+      
       <Path
         d={`M ${PITCH_WIDTH * 0.08} ${PITCH_HEIGHT * 0.55} 
             L ${PITCH_WIDTH * 0.08} ${PITCH_HEIGHT * 0.25}
@@ -526,7 +527,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         opacity={0.8}
       />
       
-      {/* Arrow glow effect */}
+      {/* Arrow glow */}
       <Path
         d={`M ${PITCH_WIDTH * 0.08} ${PITCH_HEIGHT * 0.55} 
             L ${PITCH_WIDTH * 0.08} ${PITCH_HEIGHT * 0.25}

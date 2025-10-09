@@ -11,15 +11,15 @@ export const scenarios = {
     setup: {
       playerPosition: { x: 50, y: 20 },  // Spelaren framför motståndarens mål
       ballPosition: { x: 50, y: 20 },
-      goalkeeperPosition: { x: 30, y: 5 },  // Målvakten vid toppen (motståndarens mål)
-      targetArea: { x: 70, y: 5, radius: 15 },  // Mål vid toppen!
+      goalkeeperPosition: { x: 40, y: 5 },  // Målvakten på vänster sida av målet
+      targetArea: { x: 60, y: 5, radius: 8 },  // Höger hörn av målet (målet är 35-65%, center 50%)
       teammates: [],
       opponents: []
     },
     correctSolution: {
       action: 'shoot',
-      targetX: 70,
-      targetY: 5,  // Ändrat från 95 till 5
+      targetX: 60,
+      targetY: 5,
       explanation: 'Perfekt! Du såg att målvakten var på fel sida och sköt mot det tomma hörnet. Det här är smart fotboll!'
     },
     coaching: {
