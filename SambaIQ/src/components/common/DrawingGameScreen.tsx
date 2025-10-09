@@ -785,6 +785,16 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
 
           {/* Drawing Canvas with 3D Football Pitch */}
           <View style={styles.pitchContainer}>
+            {/* DEBUG INFO */}
+            <View style={{ position: 'absolute', top: 100, left: 10, zIndex: 9999, backgroundColor: 'rgba(0,0,0,0.8)', padding: 10, borderRadius: 5 }}>
+              <Text style={{ color: 'white', fontSize: 12 }}>
+                PITCH_WIDTH: {PITCH_WIDTH.toFixed(0)}{'\n'}
+                PITCH_HEIGHT: {PITCH_HEIGHT.toFixed(0)}{'\n'}
+                gameState: {gameState}{'\n'}
+                disabled: {(gameState !== 'drawing').toString()}
+              </Text>
+            </View>
+            
             <DrawingCanvas
               width={PITCH_WIDTH}
               height={PITCH_HEIGHT}
@@ -975,9 +985,10 @@ const styles = StyleSheet.create({
   },
   pitchContainer: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // NO PADDING - DrawingCanvas must cover entire touchable area
+    // Remove centering - canvas should fill entire container
+    alignItems: 'stretch',
+    justifyContent: 'flex-start',
+    overflow: 'hidden',
   },
   controlsContainer: {
     flexDirection: 'row',

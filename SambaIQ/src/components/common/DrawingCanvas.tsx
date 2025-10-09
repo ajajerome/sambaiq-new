@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { View, StyleSheet, PanResponder, Dimensions } from 'react-native';
+import { View, StyleSheet, PanResponder, Dimensions, Text } from 'react-native';
 import Svg, { Path, Circle, Line } from 'react-native-svg';
 
 const { width, height } = Dimensions.get('window');
@@ -143,7 +143,14 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   };
 
   return (
-    <View style={[styles.container, { width, height }]} {...panResponder.panHandlers}>
+    <View 
+      style={[styles.container, { width, height }]} 
+      {...panResponder.panHandlers}
+      onLayout={(event) => {
+        const { width: w, height: h } = event.nativeEvent.layout;
+        console.log('🎨 DrawingCanvas onLayout:', { width: w, height: h, expectedWidth: width, expectedHeight: height });
+      }}
+    >
       <Svg 
         width={width} 
         height={height} 
@@ -165,13 +172,28 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           />
         )}
       </Svg>
+      
+      {/* DEBUG: Show canvas dimensions */}
+      <View style={{
+        position: 'absolute',
+        top: 10,
+        left: 10,
+        backgroundColor: 'rgba(0,0,0,0.7)',
+        padding: 5,
+        borderRadius: 5,
+      }}>
+        <Text style={{ color: 'white', fontSize: 10 }}>
+          Canvas: {width.toFixed(0)} x {height.toFixed(0)}
+        </Text>
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    position: 'relative',
+    // Fill entire parent container
+    flex: 1,
     // DEBUG: Visa canvas bounds
     backgroundColor: 'rgba(255, 0, 0, 0.1)',
     borderWidth: 2,
