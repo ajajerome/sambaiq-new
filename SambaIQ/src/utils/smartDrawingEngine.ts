@@ -27,13 +27,8 @@ export class SmartDrawingEngine {
     playerContext: PlayerProgressionContext
   ): DetailedResult {
     try {
-      console.log('🧠 Smart Drawing Engine - Starting Validation');
-      console.log('📊 Scenario:', scenario.id, scenario.title);
-      console.log('👤 Player Level:', playerContext.player.currentLevel);
-      
       // 1. Analyze the drawing
       const drawingAnalysis = this.analyzeDrawing(userDrawing);
-      console.log('🎨 Drawing Analysis:', drawingAnalysis);
       
       // 2. Calculate base score
       const baseScore = this.calculateBaseScore(
@@ -41,7 +36,6 @@ export class SmartDrawingEngine {
         scenario,
         drawingAnalysis
       );
-      console.log('📈 Base Score:', baseScore);
       
       // 3. Apply level-based adjustments
       const adjustedScore = this.applyLevelAdjustment(
@@ -49,7 +43,6 @@ export class SmartDrawingEngine {
         playerContext.player.currentLevel,
         scenario.difficulty
       );
-      console.log('✨ Adjusted Score:', adjustedScore);
       
       // 4. Calculate XP rewards
       const xpEarned = this.calculateXP(
@@ -58,14 +51,12 @@ export class SmartDrawingEngine {
         playerContext,
         !playerContext.collections.scenariosMastered.includes(scenario.id)
       );
-      console.log('💎 XP Earned:', xpEarned);
       
       // 5. Calculate tactical IQ updates
       const tacticalIQUpdates = this.calculateTacticalIQUpdates(
         adjustedScore,
         scenario
       );
-      console.log('🧠 Tactical IQ Updates:', tacticalIQUpdates);
       
       // 6. Generate personalized feedback
       const feedback = this.generateFeedback(
@@ -74,7 +65,6 @@ export class SmartDrawingEngine {
         playerContext,
         drawingAnalysis
       );
-      console.log('💬 Feedback:', feedback);
       
       // 7. Select coaching quote
       const coachingQuote = this.selectCoachingQuote(
@@ -107,7 +97,6 @@ export class SmartDrawingEngine {
         }
       };
       
-      console.log('✅ Validation Complete:', result);
       return result;
       
     } catch (error) {
@@ -532,5 +521,6 @@ export class SmartDrawingEngine {
 
 // Export singleton instance
 export const smartDrawingEngine = new SmartDrawingEngine();
+
 
 

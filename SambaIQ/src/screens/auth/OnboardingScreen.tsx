@@ -144,8 +144,8 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({ navigation }) => {
         }
         
         console.log('Onboarding completed! Navigating to main app...');
-        // Simply reload the page - AppNavigator will detect the change automatically
-        window.location.reload();
+        // Navigate to Home screen
+        navigation.replace('Home');
       } catch (error) {
         console.error('Error saving onboarding data:', error);
       }

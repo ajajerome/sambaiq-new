@@ -942,3 +942,5 @@ Proprietary - SambaIQ AB © 2025
 **För frågor eller feedback, kontakta utvecklingsteamet!** 🧠⚽
 
 
+
+

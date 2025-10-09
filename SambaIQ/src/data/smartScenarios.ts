@@ -35,13 +35,13 @@ export const scenario_1_smart: SmartDrawingScenario = {
   
   pitchContext: {
     zones: {
-      playerZone: coordToZone(50, 70), // B4
-      targetZone: coordToZone(70, 95),  // C5
+      playerZone: coordToZone(50, 20), // B4 - framför motståndarens mål
+      targetZone: coordToZone(70, 5),  // C5 - höger hörn av motståndarens mål
       forbiddenZones: []
     },
     fieldArea: 'attacking_third',
     playerConfiguration: {
-      userPlayer: { zone: coordToZone(50, 70), role: 'forward' },
+      userPlayer: { zone: coordToZone(50, 20), role: 'forward' },
       teammates: [],
       opponents: []
     }
@@ -51,27 +51,32 @@ export const scenario_1_smart: SmartDrawingScenario = {
     strictness: 'flexible',
     zoneValidation: {
       startZone: {
-        required: coordToZone(50, 70),
-        tolerance: 'adjacent'
+        required: coordToZone(50, 20),
+        tolerance: 'same_third'  // More forgiving!
       },
       endZone: {
-        required: coordToZone(70, 95),
-        tolerance: 'adjacent'
+        required: [coordToZone(70, 5), coordToZone(50, 5), coordToZone(30, 5)],  // Vilket hörn som helst i motståndarens mål!
+        tolerance: 'same_third'  // More forgiving!
       }
     },
     directionValidation: {
-      required: 'forward',
-      angleToleranceDegrees: 45
+      required: 'any',  // Accept any direction for beginners
+      angleToleranceDegrees: 90
     },
     multipleSolutions: {
       primary: {
-        zones: { from: coordToZone(50, 70), to: coordToZone(70, 95) },
+        zones: { from: coordToZone(50, 20), to: coordToZone(70, 5) },
         score: 100,
         reasoning: 'Perfekt! Du såg det tomma hörnet och sköt dit!'
       },
       alternatives: [
         {
-          zones: { from: coordToZone(50, 70), to: coordToZone(50, 95) },
+          zones: { from: coordToZone(50, 20), to: coordToZone(50, 5) },
+          score: 95,
+          reasoning: 'Bra skott! Rakt på mål!'
+        },
+        {
+          zones: { from: coordToZone(50, 20), to: coordToZone(30, 5) },
           score: 85,
           reasoning: 'Bra skott! Målvakten skulle kunnat rädda, men det var nära!'
         }
@@ -83,25 +88,25 @@ export const scenario_1_smart: SmartDrawingScenario = {
   feedbackSystem: {
     scoreThresholds: {
       perfect: { 
-        min: 95, 
+        min: 80,  // Lowered from 95
         feedback: 'Perfekt! 🌟 Du hittade det tomma hörnet!', 
         xp: 50 
       },
       great: { 
-        min: 80, 
+        min: 60,  // Lowered from 80
         feedback: 'Bra skott! ⚽ Du träffade målet!', 
         xp: 40 
       },
       good: { 
-        min: 60, 
+        min: 40,  // Lowered from 60
         feedback: 'Det funkar! Försök sikta mer mot hörnet nästa gång.', 
         xp: 30 
       },
       tryAgain: { 
-        max: 59, 
+        max: 39,  // Lowered from 59
         feedback: 'Försök igen! Titta på var målvakten är.', 
         xp: 10,
-        hint: 'Målvakten står till vänster - skjut åt höger!'
+        hint: 'Rita från spelaren mot det gula målet!'
       }
     },
     coachingQuotes: {
@@ -219,23 +224,23 @@ export const scenario_2_smart: SmartDrawingScenario = {
   },
   
   validationRules: {
-    strictness: 'moderate',
+    strictness: 'flexible',  // Changed from moderate
     zoneValidation: {
       startZone: {
         required: coordToZone(40, 60),
-        tolerance: 'adjacent'
+        tolerance: 'same_third'  // More forgiving!
       },
       endZone: {
         required: coordToZone(70, 75),
-        tolerance: 'adjacent'
+        tolerance: 'same_third'  // More forgiving!
       },
       pathRequirements: {
-        cannotPassThrough: [coordToZone(55, 70)]
+        cannotPassThrough: []  // Remove blocking for now
       }
     },
     directionValidation: {
-      required: 'forward',
-      angleToleranceDegrees: 60
+      required: 'any',  // Accept any direction
+      angleToleranceDegrees: 90
     },
     multipleSolutions: {
       primary: {
@@ -244,13 +249,7 @@ export const scenario_2_smart: SmartDrawingScenario = {
         reasoning: 'Brilliant pass! Marcus är fri och kan göra mål!'
       },
       alternatives: [],
-      unacceptable: [
-        {
-          zones: { from: coordToZone(40, 60), to: coordToZone(55, 70) },
-          score: 20,
-          reasoning: 'Försvararen blockerar den vägen!'
-        }
-      ]
+      unacceptable: []  // Don't block any solutions for beginners
     }
   },
   

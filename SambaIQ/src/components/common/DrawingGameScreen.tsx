@@ -9,7 +9,7 @@ import {
   Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Rect, Circle, Line, Path } from 'react-native-svg';
+import Svg, { Rect, Circle, Line, Path, Defs, LinearGradient, Stop, Polygon } from 'react-native-svg';
 import DrawingCanvas from './DrawingCanvas';
 import QuestionScreen from './QuestionScreen';
 import Player from '../football/Player';
@@ -70,8 +70,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   };
 
   const handleDrawingComplete = (path: string, type: 'line' | 'circle' | 'arrow') => {
-    // ✅ PRODUCTION FIX: Debug logging removed
-    
     // Add the new drawing to our collection
     setDrawnPaths(prev => [...prev, { path, type }]);
     
@@ -81,23 +79,24 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
 
   // 🧠 SMART DRAWING ENGINE VALIDATION
   const runSmartEngineValidation = async (path: string) => {
-    console.log('🧠 === SMART DRAWING ENGINE STARTING ===');
-    
     // 1. Convert path to DrawingPath format
     const drawingPath = convertPathToDrawingPath(path, PITCH_WIDTH, PITCH_HEIGHT);
-    console.log('📊 Drawing Path:', drawingPath);
     
     // 2. Get player context
     const playerContext = await getPlayerContext();
-    console.log('👤 Player Context:', {
-      level: playerContext.player.currentLevel,
-      xp: playerContext.player.totalXP,
-      tacticalIQ: playerContext.tacticalIQ.overall
-    });
     
-    // 3. Create a minimal Smart Scenario from old scenario
-    // (For now, we use a basic validation - full scenarios come later)
-    const smartScenario = createMinimalSmartScenario(scenario);
+    // 3. Try to get smart scenario, fallback to minimal converter
+    let smartScenario;
+    try {
+      const { getSmartScenario } = require('../../data/smartScenarios');
+      smartScenario = getSmartScenario(scenario.id);
+    } catch (error) {
+      // Smart scenario not found, use minimal converter
+    }
+    
+    if (!smartScenario) {
+      smartScenario = createMinimalSmartScenario(scenario);
+    }
     
     // 4. Validate with Smart Engine
     const result = smartDrawingEngine.validate(
@@ -105,8 +104,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       smartScenario,
       playerContext
     );
-    
-    console.log('✅ Smart Engine Result:', result);
     
     // 5. Save result to state
     setSmartResult(result);
@@ -127,8 +124,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       setGameState(result.isCorrect ? 'success' : 'fail');
       setShowSolution(true);
     }, 1000);
-    
-    console.log('🧠 === SMART DRAWING ENGINE COMPLETE ===');
   };
   
   // Helper: Create minimal Smart Scenario from old scenario format
@@ -259,13 +254,11 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
 
   // ✅ DRAWING VALIDATION: Analyze if drawn path matches target (ZON-BASERAD)
   const analyzeDrawing = async (path: string, type: 'line' | 'circle' | 'arrow') => {
-    console.log('🎨 Analyzing drawing...', { type, scenarioType: scenario.type });
     setGameState('animating');
     
     // Extract key points from the SVG path
     const pathPoints = extractPathPoints(path);
     if (pathPoints.length === 0) {
-      console.log('❌ No points in path');
       setGameState('fail');
       setShowSolution(true);
       return;
@@ -274,11 +267,10 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     // 🧠 TRY SMART DRAWING ENGINE FIRST (if enabled)
     if (useSmartEngine) {
       try {
-        console.log('🧠 Attempting Smart Drawing Engine validation...');
         await runSmartEngineValidation(path);
         return; // Smart Engine handled everything
       } catch (error) {
-        console.log('⚠️ Smart Engine error, falling back to old validation:', error);
+        console.error('Smart Engine error, falling back to old validation:', error);
         // Fall through to old validation below
       }
     }
@@ -305,13 +297,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     // Hitta zoner för spelaren och målet
     const playerZone = getZoneFromCoordinates(scenario.setup.playerPosition.x, scenario.setup.playerPosition.y);
     const targetZone = getZoneFromCoordinates(scenario.setup.targetArea.x, scenario.setup.targetArea.y);
-    
-    console.log('🎯 ZON-VALIDERING:', {
-      startZone: `${startZone} (${getZoneName(startZone)})`,
-      endZone: `${endZone} (${getZoneName(endZone)})`,
-      playerZone: `${playerZone} (${getZoneName(playerZone)})`,
-      targetZone: `${targetZone} (${getZoneName(targetZone)})`
-    });
     
     // Validate based on scenario type
     let isCorrect = false;
@@ -345,22 +330,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       const endZoneOK = endZone === targetZone;
       
       isCorrect = (startIsNearPlayer || startZoneOK) && (endIsAtTarget || endZoneOK);
-      
-      console.log('📏 SUPER GENERÖS VALIDERING:', {
-        'Start koordinater': `${startPercent.x.toFixed(1)}, ${startPercent.y.toFixed(1)}`,
-        'Spelare koordinater': `${scenario.setup.playerPosition.x}, ${scenario.setup.playerPosition.y}`,
-        'Start avstånd': startDistFromPlayer.toFixed(1),
-        'Start zon match?': startZoneOK,
-        'Start OK? (≤35)': startIsNearPlayer,
-        '---': '---',
-        'Slut koordinater': `${endPercent.x.toFixed(1)}, ${endPercent.y.toFixed(1)}`,
-        'Mål koordinater': `${scenario.setup.targetArea.x}, ${scenario.setup.targetArea.y}`,
-        'Slut avstånd': endDistFromTarget.toFixed(1),
-        'Slut zon match?': endZoneOK,
-        'Slut OK? (≤' + (targetRadius + 20) + ')': endIsAtTarget,
-        '---2': '---',
-        'RESULTAT': isCorrect ? '✅✅✅ RÄTT!' : '❌❌❌ FEL'
-      });
     } else if (scenario.type === 'theory_practice') {
       // För positioning: Kolla om ritningen är i rätt zon
       const centerX = (startPercent.x + endPercent.x) / 2;
@@ -370,19 +339,10 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       isCorrect = centerZone === targetZone ||
                   Math.abs(centerX - scenario.setup.targetArea.x) <= 20 &&
                   Math.abs(centerY - scenario.setup.targetArea.y) <= 20;
-                  
-      console.log('📏 Positioning zone:', centerZone, 'Target zone:', targetZone, 'Correct:', isCorrect);
     }
     
     // Show result after analysis
     setTimeout(() => {
-      if (!isCorrect) {
-        // Visa hjälpsam feedback i konsolen
-        console.log('💡 HJÄLP:');
-        console.log(`   Rita FRÅN spelaren (zon ${playerZone})`);
-        console.log(`   Rita TILL målet (zon ${targetZone})`);
-        console.log(`   Målets position: x=${scenario.setup.targetArea.x}, y=${scenario.setup.targetArea.y}`);
-      }
       setGameState(isCorrect ? 'success' : 'fail');
       setShowSolution(true);
     }, 1000);
@@ -428,132 +388,307 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
 
   const renderFootballPitch = () => (
     <>
-      {/* Pitch background */}
+      {/* ==== GRADIENTS FOR 3D EFFECT ==== */}
+      <Defs>
+        {/* Grass gradient */}
+        <LinearGradient id="grassGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+          <Stop offset="0%" stopColor="#2D7A3E" stopOpacity="1" />
+          <Stop offset="50%" stopColor="#239B3E" stopOpacity="1" />
+          <Stop offset="100%" stopColor="#2D7A3E" stopOpacity="1" />
+        </LinearGradient>
+        
+        {/* Goal net depth gradient */}
+        <LinearGradient id="goalDepth" x1="0%" y1="0%" x2="100%" y2="100%">
+          <Stop offset="0%" stopColor="rgba(0,0,0,0.6)" stopOpacity="1" />
+          <Stop offset="100%" stopColor="rgba(0,0,0,0.3)" stopOpacity="1" />
+        </LinearGradient>
+      </Defs>
+      
+      {/* ==== GRASS BACKGROUND ==== */}
       <Rect
         x={0}
         y={0}
         width={PITCH_WIDTH}
         height={PITCH_HEIGHT}
-        fill="#00B04F"
-        stroke="#fff"
+        fill="url(#grassGradient)"
+      />
+      
+      {/* Grass stripes for realism */}
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+        <Rect
+          key={`stripe-${i}`}
+          x={0}
+          y={PITCH_HEIGHT * (i / 7)}
+          width={PITCH_WIDTH}
+          height={PITCH_HEIGHT / 7}
+          fill={i % 2 === 0 ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.03)'}
+        />
+      ))}
+      
+      {/* ==== PITCH MARKINGS (WHITE LINES) ==== */}
+      {/* Outer boundary */}
+      <Rect
+        x={PITCH_WIDTH * 0.05}
+        y={PITCH_HEIGHT * 0.02}
+        width={PITCH_WIDTH * 0.9}
+        height={PITCH_HEIGHT * 0.96}
+        fill="none"
+        stroke="rgba(255, 255, 255, 0.9)"
         strokeWidth={2}
       />
       
-      {/* Zon-linjer (hjälplinjer) - diskreta */}
-      {/* Vertikala linjer (3 kolonner) */}
+      {/* Center line */}
       <Line
-        x1={PITCH_WIDTH * 0.333}
-        y1={0}
-        x2={PITCH_WIDTH * 0.333}
-        y2={PITCH_HEIGHT}
-        stroke="#fff"
-        strokeWidth={1}
-        opacity={0.3}
-        strokeDasharray="10,5"
-      />
-      <Line
-        x1={PITCH_WIDTH * 0.667}
-        y1={0}
-        x2={PITCH_WIDTH * 0.667}
-        y2={PITCH_HEIGHT}
-        stroke="#fff"
-        strokeWidth={1}
-        opacity={0.3}
-        strokeDasharray="10,5"
-      />
-      
-      {/* Horisontella linjer (5 rader) */}
-      <Line
-        x1={0}
-        y1={PITCH_HEIGHT * 0.2}
-        x2={PITCH_WIDTH}
-        y2={PITCH_HEIGHT * 0.2}
-        stroke="#fff"
-        strokeWidth={1}
-        opacity={0.3}
-        strokeDasharray="10,5"
-      />
-      <Line
-        x1={0}
-        y1={PITCH_HEIGHT * 0.4}
-        x2={PITCH_WIDTH}
-        y2={PITCH_HEIGHT * 0.4}
-        stroke="#fff"
-        strokeWidth={1}
-        opacity={0.3}
-        strokeDasharray="10,5"
-      />
-      <Line
-        x1={0}
-        y1={PITCH_HEIGHT * 0.6}
-        x2={PITCH_WIDTH}
-        y2={PITCH_HEIGHT * 0.6}
-        stroke="#fff"
-        strokeWidth={1}
-        opacity={0.3}
-        strokeDasharray="10,5"
-      />
-      <Line
-        x1={0}
-        y1={PITCH_HEIGHT * 0.8}
-        x2={PITCH_WIDTH}
-        y2={PITCH_HEIGHT * 0.8}
-        stroke="#fff"
-        strokeWidth={1}
-        opacity={0.3}
-        strokeDasharray="10,5"
-      />
-      
-      {/* Center line (lite tjockare än zonlinjerna) */}
-      <Line
-        x1={0}
-        y1={PITCH_HEIGHT / 2}
-        x2={PITCH_WIDTH}
-        y2={PITCH_HEIGHT / 2}
-        stroke="#fff"
+        x1={PITCH_WIDTH * 0.05}
+        y1={PITCH_HEIGHT * 0.5}
+        x2={PITCH_WIDTH * 0.95}
+        y2={PITCH_HEIGHT * 0.5}
+        stroke="rgba(255, 255, 255, 0.9)"
         strokeWidth={2}
       />
       
       {/* Center circle */}
       <Circle
-        cx={PITCH_WIDTH / 2}
-        cy={PITCH_HEIGHT / 2}
-        r={PITCH_WIDTH * 0.15}
+        cx={PITCH_WIDTH * 0.5}
+        cy={PITCH_HEIGHT * 0.5}
+        r={PITCH_WIDTH * 0.12}
         fill="none"
-        stroke="#fff"
+        stroke="rgba(255, 255, 255, 0.9)"
         strokeWidth={2}
       />
       
-      {/* Goal areas */}
+      {/* Center spot */}
+      <Circle
+        cx={PITCH_WIDTH * 0.5}
+        cy={PITCH_HEIGHT * 0.5}
+        r={3}
+        fill="rgba(255, 255, 255, 0.9)"
+      />
+      
+      {/* Top penalty area */}
       <Rect
-        x={PITCH_WIDTH * 0.35}
-        y={0}
-        width={PITCH_WIDTH * 0.3}
+        x={PITCH_WIDTH * 0.3}
+        y={PITCH_HEIGHT * 0.02}
+        width={PITCH_WIDTH * 0.4}
         height={PITCH_HEIGHT * 0.15}
         fill="none"
-        stroke="#fff"
+        stroke="rgba(255, 255, 255, 0.9)"
         strokeWidth={2}
       />
       
+      {/* Bottom penalty area */}
       <Rect
-        x={PITCH_WIDTH * 0.35}
-        y={PITCH_HEIGHT * 0.85}
-        width={PITCH_WIDTH * 0.3}
+        x={PITCH_WIDTH * 0.3}
+        y={PITCH_HEIGHT * 0.83}
+        width={PITCH_WIDTH * 0.4}
         height={PITCH_HEIGHT * 0.15}
         fill="none"
-        stroke="#fff"
+        stroke="rgba(255, 255, 255, 0.9)"
         strokeWidth={2}
       />
       
-      {/* Goals */}
+      {/* ==== TOP GOAL (OPPONENT'S GOAL) ==== */}
+      {/* Goal area shading */}
       <Rect
-        x={PITCH_WIDTH * 0.42}
-        y={PITCH_HEIGHT * 0.95}
-        width={PITCH_WIDTH * 0.16}
+        x={PITCH_WIDTH * 0.35}
+        y={PITCH_HEIGHT * 0.02}
+        width={PITCH_WIDTH * 0.30}
+        height={PITCH_HEIGHT * 0.06}
+        fill="rgba(0, 0, 0, 0.15)"
+      />
+      
+      {/* Goal net background */}
+      <Rect
+        x={PITCH_WIDTH * 0.35}
+        y={PITCH_HEIGHT * 0.02}
+        width={PITCH_WIDTH * 0.30}
         height={PITCH_HEIGHT * 0.05}
+        fill="rgba(0, 0, 0, 0.4)"
+      />
+      
+      {/* Net pattern - diagonal for realism */}
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <Line
+          key={`top-net-v-${i}`}
+          x1={PITCH_WIDTH * (0.35 + i * 0.05)}
+          y1={PITCH_HEIGHT * 0.02}
+          x2={PITCH_WIDTH * (0.35 + i * 0.05)}
+          y2={PITCH_HEIGHT * 0.07}
+          stroke="rgba(255, 255, 255, 0.2)"
+          strokeWidth={0.5}
+        />
+      ))}
+      {[0, 1, 2].map((i) => (
+        <Line
+          key={`top-net-h-${i}`}
+          x1={PITCH_WIDTH * 0.35}
+          y1={PITCH_HEIGHT * (0.02 + i * 0.0167)}
+          x2={PITCH_WIDTH * 0.65}
+          y2={PITCH_HEIGHT * (0.02 + i * 0.0167)}
+          stroke="rgba(255, 255, 255, 0.2)"
+          strokeWidth={0.5}
+        />
+      ))}
+      
+      {/* Left goal post */}
+      <Rect
+        x={PITCH_WIDTH * 0.35 - 3}
+        y={PITCH_HEIGHT * 0.02}
+        width={6}
+        height={PITCH_HEIGHT * 0.06}
+        fill="#FFFFFF"
+        rx={3}
+      />
+      <Rect
+        x={PITCH_WIDTH * 0.35 - 2}
+        y={PITCH_HEIGHT * 0.02}
+        width={2}
+        height={PITCH_HEIGHT * 0.06}
+        fill="rgba(255, 255, 255, 0.5)"
+      />
+      
+      {/* Right goal post */}
+      <Rect
+        x={PITCH_WIDTH * 0.65 - 3}
+        y={PITCH_HEIGHT * 0.02}
+        width={6}
+        height={PITCH_HEIGHT * 0.06}
+        fill="#FFFFFF"
+        rx={3}
+      />
+      <Rect
+        x={PITCH_WIDTH * 0.65 + 1}
+        y={PITCH_HEIGHT * 0.02}
+        width={2}
+        height={PITCH_HEIGHT * 0.06}
+        fill="rgba(255, 255, 255, 0.5)"
+      />
+      
+      {/* Crossbar */}
+      <Rect
+        x={PITCH_WIDTH * 0.35 - 3}
+        y={PITCH_HEIGHT * 0.02 - 3}
+        width={PITCH_WIDTH * 0.30 + 6}
+        height={6}
+        fill="#FFFFFF"
+        rx={3}
+      />
+      
+      {/* ==== BOTTOM GOAL (YOUR GOAL) ==== */}
+      {/* Goal area shading */}
+      <Rect
+        x={PITCH_WIDTH * 0.35}
+        y={PITCH_HEIGHT * 0.92}
+        width={PITCH_WIDTH * 0.30}
+        height={PITCH_HEIGHT * 0.06}
+        fill="rgba(0, 0, 0, 0.15)"
+      />
+      
+      {/* Goal net background */}
+      <Rect
+        x={PITCH_WIDTH * 0.35}
+        y={PITCH_HEIGHT * 0.93}
+        width={PITCH_WIDTH * 0.30}
+        height={PITCH_HEIGHT * 0.05}
+        fill="rgba(0, 0, 0, 0.4)"
+      />
+      
+      {/* Net pattern */}
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <Line
+          key={`bottom-net-v-${i}`}
+          x1={PITCH_WIDTH * (0.35 + i * 0.05)}
+          y1={PITCH_HEIGHT * 0.93}
+          x2={PITCH_WIDTH * (0.35 + i * 0.05)}
+          y2={PITCH_HEIGHT * 0.98}
+          stroke="rgba(255, 255, 255, 0.2)"
+          strokeWidth={0.5}
+        />
+      ))}
+      {[0, 1, 2].map((i) => (
+        <Line
+          key={`bottom-net-h-${i}`}
+          x1={PITCH_WIDTH * 0.35}
+          y1={PITCH_HEIGHT * (0.93 + i * 0.0167)}
+          x2={PITCH_WIDTH * 0.65}
+          y2={PITCH_HEIGHT * (0.93 + i * 0.0167)}
+          stroke="rgba(255, 255, 255, 0.2)"
+          strokeWidth={0.5}
+        />
+      ))}
+      
+      {/* Left goal post */}
+      <Rect
+        x={PITCH_WIDTH * 0.35 - 3}
+        y={PITCH_HEIGHT * 0.92}
+        width={6}
+        height={PITCH_HEIGHT * 0.06}
+        fill="#FFFFFF"
+        rx={3}
+      />
+      <Rect
+        x={PITCH_WIDTH * 0.35 - 2}
+        y={PITCH_HEIGHT * 0.92}
+        width={2}
+        height={PITCH_HEIGHT * 0.06}
+        fill="rgba(255, 255, 255, 0.5)"
+      />
+      
+      {/* Right goal post */}
+      <Rect
+        x={PITCH_WIDTH * 0.65 - 3}
+        y={PITCH_HEIGHT * 0.92}
+        width={6}
+        height={PITCH_HEIGHT * 0.06}
+        fill="#FFFFFF"
+        rx={3}
+      />
+      <Rect
+        x={PITCH_WIDTH * 0.65 + 1}
+        y={PITCH_HEIGHT * 0.92}
+        width={2}
+        height={PITCH_HEIGHT * 0.06}
+        fill="rgba(255, 255, 255, 0.5)"
+      />
+      
+      {/* Crossbar */}
+      <Rect
+        x={PITCH_WIDTH * 0.35 - 3}
+        y={PITCH_HEIGHT * 0.98 - 3}
+        width={PITCH_WIDTH * 0.30 + 6}
+        height={6}
+        fill="#FFFFFF"
+        rx={3}
+      />
+      
+      {/* ==== ATTACK DIRECTION INDICATOR ==== */}
+      <Path
+        d={`M ${PITCH_WIDTH * 0.08} ${PITCH_HEIGHT * 0.55} 
+            L ${PITCH_WIDTH * 0.08} ${PITCH_HEIGHT * 0.25}
+            L ${PITCH_WIDTH * 0.04} ${PITCH_HEIGHT * 0.30}
+            M ${PITCH_WIDTH * 0.08} ${PITCH_HEIGHT * 0.25}
+            L ${PITCH_WIDTH * 0.12} ${PITCH_HEIGHT * 0.30}`}
+        stroke="#FFD700"
+        strokeWidth={4}
         fill="none"
-        stroke="#fff"
-        strokeWidth={3}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={0.8}
+      />
+      
+      {/* Arrow glow effect */}
+      <Path
+        d={`M ${PITCH_WIDTH * 0.08} ${PITCH_HEIGHT * 0.55} 
+            L ${PITCH_WIDTH * 0.08} ${PITCH_HEIGHT * 0.25}
+            L ${PITCH_WIDTH * 0.04} ${PITCH_HEIGHT * 0.30}
+            M ${PITCH_WIDTH * 0.08} ${PITCH_HEIGHT * 0.25}
+            L ${PITCH_WIDTH * 0.12} ${PITCH_HEIGHT * 0.30}`}
+        stroke="#FFD700"
+        strokeWidth={8}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={0.3}
       />
       
       {/* Players */}
@@ -747,7 +882,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
             )}
           </View>
 
-          {/* Drawing Canvas with Football Pitch */}
+          {/* Drawing Canvas with 3D Football Pitch */}
           <View style={styles.pitchContainer}>
             <DrawingCanvas
               width={PITCH_WIDTH}
