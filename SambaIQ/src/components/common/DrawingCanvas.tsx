@@ -30,14 +30,22 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   const pathRef = useRef<string>('');
 
   const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => !disabled,
-    onMoveShouldSetPanResponder: () => !disabled, // Viktigt: Tillåt alltid move när inte disabled
+    onStartShouldSetPanResponder: () => {
+      console.log('🖐️ onStartShouldSetPanResponder - disabled:', disabled);
+      return !disabled;
+    },
+    onMoveShouldSetPanResponder: () => !disabled,
 
     onPanResponderGrant: (event) => {
-      if (disabled) return;
+      if (disabled) {
+        console.log('⛔ Ritning blockerad - disabled är true');
+        return;
+      }
       
       const { locationX, locationY } = event.nativeEvent;
       const point = { x: locationX, y: locationY };
+      
+      console.log('🎨 RITNING STARTAD:', { x: locationX.toFixed(1), y: locationY.toFixed(1) });
       
       setStartPoint(point);
       setIsDrawing(true);
@@ -58,12 +66,19 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     },
 
     onPanResponderRelease: () => {
-      if (disabled || !isDrawing) return;
+      if (disabled || !isDrawing) {
+        console.log('⛔ Release ignorerad - disabled:', disabled, 'isDrawing:', isDrawing);
+        return;
+      }
+      
+      console.log('✅ RITNING SLUTFÖRD - analyzing path...');
       
       setIsDrawing(false);
       
       // Analyze the drawn path to determine type
       const drawingType = analyzeDrawing(pathRef.current, startPoint);
+      
+      console.log('📊 Drawing type:', drawingType);
       
       // Call callback with completed drawing
       onDrawingComplete(pathRef.current, drawingType);
@@ -157,6 +172,11 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
 const styles = StyleSheet.create({
   container: {
     position: 'relative',
+    // DEBUG: Visa canvas bounds (ta bort när det fungerar)
+    backgroundColor: 'rgba(255, 0, 0, 0.1)', // Lätt röd tint för att se canvas bounds
+    borderWidth: 2,
+    borderColor: 'red',
+    borderStyle: 'dashed',
   },
 });
 
