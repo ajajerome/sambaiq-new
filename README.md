@@ -3,6 +3,7 @@
 AI-driven fotbollsscenarier för barn 7-16 år
 
 ## 🎯 Vision
+Smart Drawing Engine - connect to smart scenarios
 
 SambaIQ är "Duolingo för fotboll" - en interaktiv app som lär barn fotbollstaktik genom roliga, AI-genererade scenarier. Barn drar spelare på en fotbollsplan, får omedelbar feedback och utvecklas genom ett gamifierat system inspirerat av Duolingos framgångsrecept.
 
