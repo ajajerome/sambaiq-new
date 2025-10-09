@@ -53,7 +53,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   
   // 🧠 Smart Drawing Engine state
   const [smartResult, setSmartResult] = useState<DetailedResult | null>(null);
-  const [useSmartEngine, setUseSmartEngine] = useState<boolean>(true); // Toggle för att aktivera/inaktivera
+  const [useSmartEngine, setUseSmartEngine] = useState<boolean>(false); // Disabled until Smart Engine path parsing is fixed
   
   // Hämta användarprofil
   useEffect(() => {
