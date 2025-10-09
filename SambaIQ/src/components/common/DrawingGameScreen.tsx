@@ -383,7 +383,10 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   // Helper: Extract points from SVG path string
   const extractPathPoints = (pathString: string): Array<{x: number, y: number}> => {
     const points: Array<{x: number, y: number}> = [];
-    const matches = pathString.matchAll(/[ML]\s*(-?\d+\.?\d*)\s+(-?\d+\.?\d*)/g);
+    console.log('🔍 Parsing path string:', pathString.substring(0, 100)); // Show first 100 chars
+    
+    // Match both formats: "M123,456" and "M 123 456"
+    const matches = pathString.matchAll(/[ML]\s*(-?\d+\.?\d*)[,\s]\s*(-?\d+\.?\d*)/g);
     
     for (const match of matches) {
       points.push({
@@ -392,6 +395,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       });
     }
     
+    console.log('✅ Extracted points:', points.length);
     return points;
   };
 
