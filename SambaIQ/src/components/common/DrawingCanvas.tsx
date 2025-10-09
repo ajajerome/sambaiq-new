@@ -172,11 +172,13 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
 const styles = StyleSheet.create({
   container: {
     position: 'relative',
-    // DEBUG: Visa canvas bounds (ta bort när det fungerar)
-    backgroundColor: 'rgba(255, 0, 0, 0.1)', // Lätt röd tint för att se canvas bounds
+    // DEBUG: Visa canvas bounds
+    backgroundColor: 'rgba(255, 0, 0, 0.1)',
     borderWidth: 2,
     borderColor: 'red',
     borderStyle: 'dashed',
+    // Ensure canvas can capture all touch events
+    zIndex: 1000,
   },
 });
 

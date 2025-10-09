@@ -977,8 +977,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 20,
+    // NO PADDING - DrawingCanvas must cover entire touchable area
   },
   controlsContainer: {
     flexDirection: 'row',
