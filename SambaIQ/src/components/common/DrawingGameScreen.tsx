@@ -254,26 +254,21 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     };
   };
 
-  // ✅ DRAWING VALIDATION: Analyze if drawn path matches target (ZON-BASERAD)
+  // ✅ DRAWING VALIDATION: Analyze if drawn path matches target
   const analyzeDrawing = async (path: string, type: 'line' | 'circle' | 'arrow') => {
-    console.log('🎯 ======= VALIDERING STARTAR =======');
     setGameState('animating');
     
     // Extract key points from the SVG path
     const pathPoints = extractPathPoints(path);
-    console.log('📊 Path points extracted:', pathPoints.length);
     
     if (pathPoints.length === 0) {
-      console.log('❌ No path points - FAIL');
       setGameState('fail');
       setShowSolution(true);
       return;
     }
     
-    // 🧠 DISABLE SMART ENGINE FOR NOW - use simple validation
-    const useSmartEngineNow = false; // TEMPORARY: Force use simple validation
-    
-    if (useSmartEngineNow && useSmartEngine) {
+    // 🧠 Try Smart Engine first (if enabled and available)
+    if (useSmartEngine) {
       try {
         await runSmartEngineValidation(path);
         return; // Smart Engine handled everything
@@ -316,12 +311,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       const playerX = scenario.setup.playerPosition.x;
       const targetX = scenario.setup.targetArea.x;
       
-      console.log('📍 Positions:', {
-        player: { x: playerX, y: playerY },
-        target: { x: targetX, y: targetY },
-        drawStart: { x: startPercent.x.toFixed(1), y: startPercent.y.toFixed(1) },
-        drawEnd: { x: endPercent.x.toFixed(1), y: endPercent.y.toFixed(1) }
-      });
       
       // Determine expected direction based on actual positions
       const isTargetAbove = targetY < playerY - 5;
@@ -373,18 +362,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         isCorrect = true;
       }
       
-      console.log('🎯 Validation Result:', {
-        isTargetAbove,
-        isTargetBelow,
-        drewUpward,
-        drewDownward,
-        directionCorrect,
-        startDist: startDistFromPlayer.toFixed(1),
-        startOK: goodStart,
-        endDist: endDistFromTarget.toFixed(1),
-        endOK: goodEnd,
-        '⭐ RESULT': isCorrect ? '✅ CORRECT!' : '❌ INCORRECT'
-      });
     } else if (scenario.type === 'theory_practice') {
       // För positioning: Kolla om ritningen är i rätt zon
       const centerX = (startPercent.x + endPercent.x) / 2;
@@ -406,7 +383,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   // Helper: Extract points from SVG path string
   const extractPathPoints = (pathString: string): Array<{x: number, y: number}> => {
     const points: Array<{x: number, y: number}> = [];
-    console.log('🔍 Parsing path string:', pathString.substring(0, 100)); // Show first 100 chars
     
     // Match both formats: "M123,456" and "M 123 456"
     const matches = pathString.matchAll(/[ML]\s*(-?\d+\.?\d*)[,\s]\s*(-?\d+\.?\d*)/g);
@@ -418,7 +394,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       });
     }
     
-    console.log('✅ Extracted points:', points.length);
     return points;
   };
 
@@ -798,16 +773,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
 
           {/* Drawing Canvas with 3D Football Pitch */}
           <View style={[styles.pitchContainer, { width: PITCH_WIDTH, height: PITCH_HEIGHT }]}>
-            {/* DEBUG INFO */}
-            <View style={{ position: 'absolute', top: 100, left: 10, zIndex: 9999, backgroundColor: 'rgba(0,0,0,0.8)', padding: 10, borderRadius: 5 }}>
-              <Text style={{ color: 'white', fontSize: 12 }}>
-                PITCH_WIDTH: {PITCH_WIDTH.toFixed(0)}{'\n'}
-                PITCH_HEIGHT: {PITCH_HEIGHT.toFixed(0)}{'\n'}
-                gameState: {gameState}{'\n'}
-                disabled: {(gameState !== 'drawing').toString()}
-              </Text>
-            </View>
-            
             {/* 1. SVG PITCH (bottom layer) */}
             {renderFootballPitch()}
             

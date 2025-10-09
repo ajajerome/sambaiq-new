@@ -28,22 +28,14 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   const pathRef = useRef<string>('');
 
   const panResponder = PanResponder.create({
-    onStartShouldSetPanResponder: () => {
-      console.log('🖐️ onStartShouldSetPanResponder - disabled:', disabled);
-      return !disabled;
-    },
+    onStartShouldSetPanResponder: () => !disabled,
     onMoveShouldSetPanResponder: () => !disabled,
 
     onPanResponderGrant: (event) => {
-      if (disabled) {
-        console.log('⛔ Ritning blockerad - disabled är true');
-        return;
-      }
+      if (disabled) return;
       
       const { locationX, locationY } = event.nativeEvent;
       const point = { x: locationX, y: locationY };
-      
-      console.log('🎨 RITNING STARTAD:', { x: locationX.toFixed(1), y: locationY.toFixed(1) });
       
       setStartPoint(point);
       setIsDrawing(true);
@@ -64,19 +56,12 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     },
 
     onPanResponderRelease: () => {
-      if (disabled || !isDrawing) {
-        console.log('⛔ Release ignorerad - disabled:', disabled, 'isDrawing:', isDrawing);
-        return;
-      }
-      
-      console.log('✅ RITNING SLUTFÖRD - analyzing path...');
+      if (disabled || !isDrawing) return;
       
       setIsDrawing(false);
       
       // Analyze the drawn path to determine type
       const drawingType = analyzeDrawing(pathRef.current, startPoint);
-      
-      console.log('📊 Drawing type:', drawingType);
       
       // Call callback with completed drawing
       onDrawingComplete(pathRef.current, drawingType);
@@ -144,16 +129,6 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     <View 
       style={styles.overlay} 
       {...panResponder.panHandlers}
-      onLayout={(event) => {
-        const { width: w, height: h } = event.nativeEvent.layout;
-        console.log('🎨 DrawingCanvas onLayout:', { 
-          actualWidth: w.toFixed(0), 
-          actualHeight: h.toFixed(0), 
-          expectedWidth: width.toFixed(0), 
-          expectedHeight: height.toFixed(0),
-          match: (Math.abs(w - width) < 1 && Math.abs(h - height) < 1) ? '✅' : '❌'
-        });
-      }}
     >
       {/* SVG for drawing path only */}
       <Svg 
@@ -175,20 +150,6 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           />
         )}
       </Svg>
-      
-      {/* DEBUG: Show canvas dimensions */}
-      <View style={{
-        position: 'absolute',
-        top: 10,
-        left: 10,
-        backgroundColor: 'rgba(0,0,0,0.7)',
-        padding: 5,
-        borderRadius: 5,
-      }}>
-        <Text style={{ color: 'white', fontSize: 10 }}>
-          Canvas: {width.toFixed(0)} x {height.toFixed(0)}
-        </Text>
-      </View>
     </View>
   );
 };
@@ -200,11 +161,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    // DEBUG: Visa canvas bounds
-    backgroundColor: 'rgba(255, 0, 0, 0.1)',
-    borderWidth: 2,
-    borderColor: 'red',
-    borderStyle: 'dashed',
     // Ensure canvas is on top and captures all touch events
     zIndex: 100,
   },

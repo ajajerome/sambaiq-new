@@ -34,13 +34,7 @@ export function useResponsivePitch(mode: 'drawing' | 'gameplay' = 'drawing') {
     updateDimensions();
 
     // Listen for screen size changes
-    const subscription = Dimensions.addEventListener('change', ({ window }) => {
-      console.log('🔄 ROTATION DETECTED!', { 
-        newSize: `${window.width}x${window.height}`,
-        orientation: window.height > window.width ? 'portrait' : 'landscape'
-      });
-      updateDimensions();
-    });
+    const subscription = Dimensions.addEventListener('change', updateDimensions);
 
     return () => {
       subscription?.remove();
@@ -55,16 +49,6 @@ export function useResponsivePitch(mode: 'drawing' | 'gameplay' = 'drawing') {
     
     setScreen(newScreen);
     setPitch(newPitch);
-    
-    // Debug logging
-    console.log('📐 Screen dimensions updated:', {
-      mode,
-      screen: `${newScreen.width}x${newScreen.height}`,
-      orientation: newScreen.isPortrait ? 'portrait' : 'landscape',
-      pitch: `${newPitch.width.toFixed(0)}x${newPitch.height.toFixed(0)}`,
-      aspectRatio: newPitch.aspectRatio,
-      device: newScreen.isTablet ? 'tablet' : newScreen.isSmallDevice ? 'small' : 'normal',
-    });
   };
 
   return {
