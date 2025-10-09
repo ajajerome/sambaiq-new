@@ -142,11 +142,17 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
 
   return (
     <View 
-      style={[styles.overlay, { width, height }]} 
+      style={styles.overlay} 
       {...panResponder.panHandlers}
       onLayout={(event) => {
         const { width: w, height: h } = event.nativeEvent.layout;
-        console.log('🎨 DrawingCanvas onLayout:', { width: w, height: h, expectedWidth: width, expectedHeight: height });
+        console.log('🎨 DrawingCanvas onLayout:', { 
+          actualWidth: w.toFixed(0), 
+          actualHeight: h.toFixed(0), 
+          expectedWidth: width.toFixed(0), 
+          expectedHeight: height.toFixed(0),
+          match: (Math.abs(w - width) < 1 && Math.abs(h - height) < 1) ? '✅' : '❌'
+        });
       }}
     >
       {/* SVG for drawing path only */}
@@ -192,6 +198,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
+    right: 0,
+    bottom: 0,
     // DEBUG: Visa canvas bounds
     backgroundColor: 'rgba(255, 0, 0, 0.1)',
     borderWidth: 2,

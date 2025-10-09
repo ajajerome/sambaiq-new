@@ -5,7 +5,6 @@ import {
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
-  Dimensions,
   Animated,
   StatusBar
 } from 'react-native';
@@ -23,11 +22,8 @@ import Player from '../../components/football/Player';
 import { scenarios, ScenarioType } from '../../data/scenarios';
 import { PlayStackParamList } from '../../types';
 import { getUserProfile, teamColorMap } from '../../utils/userProfile';
-
-const { width, height } = Dimensions.get('window');
-// Landscape orientation - use full width for pitch
-const PITCH_WIDTH = Math.max(width, height) - 60; // Större plan i landscape
-const PITCH_HEIGHT = PITCH_WIDTH * 0.7; // Mer avlång fotbollsplan (70% av bredden)
+// 📱 Responsive layout system
+import useResponsivePitch from '../../hooks/useResponsivePitch';
 
 // ✅ TYPESCRIPT FIX: Proper navigation types instead of 'any'
 type GameScreenNavigationProp = StackNavigationProp<PlayStackParamList, 'Game'>;

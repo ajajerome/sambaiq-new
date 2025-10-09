@@ -5,7 +5,6 @@ import {
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
-  Dimensions,
   Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,10 +20,8 @@ import { getZoneFromCoordinates, getZoneCoordinates, getZoneName } from '../../u
 import { smartDrawingEngine } from '../../utils/smartDrawingEngine';
 import { convertPathToDrawingPath, getPlayerContext, updatePlayerProgress } from '../../utils/drawingHelpers';
 import { DetailedResult } from '../../types/smartDrawing';
-
-const { width, height } = Dimensions.get('window');
-const PITCH_WIDTH = Math.min(width - 40, 400);
-const PITCH_HEIGHT = PITCH_WIDTH * 1.6; // Längre plan för att få plats med mål (160% av bredden)
+// 📱 Responsive layout hook
+import useResponsivePitch from '../../hooks/useResponsivePitch';
 
 interface DrawingGameScreenProps {
   navigation: any;
@@ -38,6 +35,11 @@ interface DrawingGameScreenProps {
 const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route }) => {
   const { scenarioId } = route.params;
   const scenario: ScenarioType = scenarios[scenarioId as keyof typeof scenarios] || scenarios['scenario_1'];
+
+  // 📱 Responsive pitch dimensions (updates on screen size change)
+  const pitch = useResponsivePitch();
+  const PITCH_WIDTH = pitch.width;
+  const PITCH_HEIGHT = pitch.height;
 
   const [gameState, setGameState] = useState<'question' | 'drawing' | 'animating' | 'success' | 'fail'>(
     scenario.type === 'theory_practice' ? 'question' : 'drawing'
@@ -437,7 +439,11 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   };
 
   const renderFootballPitch = () => (
-    <>
+    <Svg 
+      width={PITCH_WIDTH} 
+      height={PITCH_HEIGHT}
+      style={{ position: 'absolute', top: 0, left: 0 }}
+    >
       {/* ============================================ */}
       {/* GRADIENTS & BACKGROUND                       */}
       {/* ============================================ */}
@@ -727,7 +733,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
           strokeDasharray="5,5"
         />
       )}
-    </>
+    </Svg>
   );
 
   const getInstructionText = () => {
@@ -784,7 +790,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
           </View>
 
           {/* Drawing Canvas with 3D Football Pitch */}
-          <View style={styles.pitchContainer}>
+          <View style={[styles.pitchContainer, { width: PITCH_WIDTH, height: PITCH_HEIGHT }]}>
             {/* DEBUG INFO */}
             <View style={{ position: 'absolute', top: 100, left: 10, zIndex: 9999, backgroundColor: 'rgba(0,0,0,0.8)', padding: 10, borderRadius: 5 }}>
               <Text style={{ color: 'white', fontSize: 12 }}>
@@ -986,8 +992,8 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   pitchContainer: {
-    width: PITCH_WIDTH,
-    height: PITCH_HEIGHT,
+    // NOTE: Width/height set dynamically via useResponsivePitch hook
+    // This ensures layout works on all screen sizes and orientations
     position: 'relative',
     alignSelf: 'center',
     marginVertical: 20,
