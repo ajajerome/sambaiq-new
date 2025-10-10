@@ -149,22 +149,72 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   };
   
   // ⚽ ANIMATE BALL (runs parallel to validation)
-  const animateBall = (endPoint: { x: number; y: number }): Promise<void> => {
+  const animateBall = (pathPoints: { x: number; y: number }[]): Promise<void> => {
     return new Promise((resolve) => {
+      if (pathPoints.length < 2) {
+        resolve();
+        return;
+      }
+      
       setIsAnimatingBall(true);
       
-      // Convert end point from pixels to percent
-      const endPercent = {
-        x: (endPoint.x / PITCH_WIDTH) * 100,
-        y: (endPoint.y / PITCH_HEIGHT) * 100
-      };
+      // Sample points along path (every 5th point for smoother animation)
+      const sampledPoints = pathPoints.filter((_, i) => i % 5 === 0 || i === pathPoints.length - 1);
       
-      // Animate ball from current position to end point
-      Animated.timing(ballAnimPosition, {
-        toValue: endPercent,
-        duration: 800, // 0.8 seconds
-        useNativeDriver: false
-      }).start(() => {
+      // Convert to percent coordinates
+      const pathPercent = sampledPoints.map(p => ({
+        x: (p.x / PITCH_WIDTH) * 100,
+        y: (p.y / PITCH_HEIGHT) * 100
+      }));
+      
+      // Calculate total path length for timing
+      let totalDistance = 0;
+      for (let i = 1; i < pathPercent.length; i++) {
+        const dx = pathPercent[i].x - pathPercent[i - 1].x;
+        const dy = pathPercent[i].y - pathPercent[i - 1].y;
+        totalDistance += Math.sqrt(dx * dx + dy * dy);
+      }
+      
+      // Create animation sequence for each segment
+      const animations: Animated.CompositeAnimation[] = [];
+      let currentRotation = 0;
+      
+      for (let i = 1; i < pathPercent.length; i++) {
+        const start = pathPercent[i - 1];
+        const end = pathPercent[i];
+        
+        // Calculate segment distance
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const segmentDistance = Math.sqrt(dx * dx + dy * dy);
+        
+        // Duration proportional to segment length (total ~1 second)
+        const segmentDuration = (segmentDistance / totalDistance) * 1000;
+        
+        // Position animation
+        const posAnim = Animated.timing(ballAnimPosition, {
+          toValue: end,
+          duration: segmentDuration,
+          useNativeDriver: false,
+          easing: Animated.Easing.linear
+        });
+        
+        // Rotation animation (spin based on distance traveled)
+        const spinAmount = segmentDistance * 8; // More distance = more spin
+        currentRotation += spinAmount;
+        
+        const rotAnim = Animated.timing(ballRotation, {
+          toValue: currentRotation,
+          duration: segmentDuration,
+          useNativeDriver: false,
+          easing: Animated.Easing.linear
+        });
+        
+        animations.push(Animated.parallel([posAnim, rotAnim]));
+      }
+      
+      // Run all animations in sequence (following the path!)
+      Animated.sequence(animations).start(() => {
         setIsAnimatingBall(false);
         resolve();
       });
@@ -994,7 +1044,15 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
                     top: ballAnimPosition.y.interpolate({
                       inputRange: [0, 100],
                       outputRange: [0, PITCH_HEIGHT]
-                    })
+                    }),
+                    transform: [
+                      {
+                        rotate: ballRotation.interpolate({
+                          inputRange: [0, 360],
+                          outputRange: ['0deg', '360deg']
+                        })
+                      }
+                    ]
                   }
                 ]}
               >
