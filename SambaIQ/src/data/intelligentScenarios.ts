@@ -157,7 +157,7 @@ export const scenario_counter_attack: ScenarioType = {
  */
 export const scenario_pressing: ScenarioType = {
   id: 'scenario_pressing',
-  type: 'positioning',
+  type: 'theory_practice',
   title: '🔥 Pressing - Täck passningslinjen!',
   description: 'Pressa motståndaren och stäng farliga passningslinjer för att tvinga fram fel.',
   level: 4,
@@ -190,7 +190,29 @@ export const scenario_pressing: ScenarioType = {
       { id: 'op_3', position: { x: 50, y: 70 }, name: 'Mittfältare' }, // Fri passning!
     ],
     
-    targetArea: { x: 55, y: 78, radius: 8 },  // Blockera linjen till mittfältaren
+    targetArea: { x: 55, y: 78, radius: 10 },  // Blockera linjen till mittfältaren
+  },
+  
+  question: {
+    text: 'Motståndaren har bollen nära sitt eget mål. Var ska du positionera dig för att stänga farliga passningar?',
+    context: 'Vid pressing är målet att begränsa motståndarens alternativ genom att täcka passningslinjer.',
+    options: [
+      {
+        text: 'Springa rakt mot bollen',
+        correct: false,
+        explanation: 'Nej, då kan motståndaren enkelt passa förbi dig.'
+      },
+      {
+        text: 'Stå mellan bollen och den fria mittfältaren',
+        correct: true,
+        explanation: 'Rätt! Du stänger den farligaste passningslinjen och tvingar motståndaren till sämre alternativ.'
+      },
+      {
+        text: 'Stanna kvar vid mittlinjen',
+        correct: false,
+        explanation: 'Nej, då pressar du inte alls och motståndaren får för mycket tid.'
+      }
+    ]
   },
   
   coaching: {
@@ -265,7 +287,7 @@ export const scenario_2v1_overload: ScenarioType = {
  */
 export const scenario_defensive_1v1: ScenarioType = {
   id: 'scenario_defensive_1v1',
-  type: 'positioning',
+  type: 'theory_practice',
   title: '🛡️ Defensiv 1v1 - Täck djupled',
   description: 'Anfallaren får bollen och vänder. Backa och täck utrymmet bakom dig!',
   level: 4,
@@ -299,6 +321,28 @@ export const scenario_defensive_1v1: ScenarioType = {
     ],
     
     targetArea: { x: 50, y: 72, radius: 10 },  // Backa och täck utrymmet
+  },
+  
+  question: {
+    text: 'Anfallaren får bollen och vänder mot dig. Vad ska du göra som mittback?',
+    context: 'I defensiv 1v1 är det viktigaste att täcka djupleden bakom dig och inte låta anfallaren komma fri mot mål.',
+    options: [
+      {
+        text: 'Anfalla direkt och försöka ta bollen',
+        correct: false,
+        explanation: 'Nej, då riskerar du att anfallaren dribblarcoundar dig och får fri väg mot mål.'
+      },
+      {
+        text: 'Backa och täck utrymmet bakom dig',
+        correct: true,
+        explanation: 'Rätt! Du stänger djupleden och tvingar anfallaren att spela framför dig eller ut mot sidan.'
+      },
+      {
+        text: 'Stå still och vänta',
+        correct: false,
+        explanation: 'Nej, då ger du anfallaren för mycket tid att accelerera mot dig.'
+      }
+    ]
   },
   
   coaching: {
