@@ -1,7 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { View, StyleSheet, PanResponder, Dimensions, Text, Vibration } from 'react-native';
-import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop, Filter, FeGaussianBlur, FeFlood, FeComposite, FeMerge, FeMergeNode } from 'react-native-svg';
+import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { PremiumTheme } from '../../styles/PremiumTheme';
+import { DrawingToolType, DrawingLayer } from '../../types/smartDrawing';
+import { getZoneFromCoordinates } from '../../utils/pitchZones';
 
 const { width, height } = Dimensions.get('window');
 
@@ -15,19 +17,29 @@ interface DrawingCanvasProps {
   height: number;
   onDrawingComplete: (path: string, type: 'line' | 'circle' | 'arrow', drawSpeed?: number) => void;
   disabled?: boolean;
+  // Multi-layer props
+  activeTool?: DrawingToolType;
+  layers?: DrawingLayer[];
+  onLayerComplete?: (layer: DrawingLayer) => void;
+  multiStepMode?: boolean;
 }
 
 const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   width,
   height,
   onDrawingComplete,
-  disabled = false
+  disabled = false,
+  activeTool = 'running',
+  layers = [],
+  onLayerComplete,
+  multiStepMode = false
 }) => {
   const [currentPath, setCurrentPath] = useState<string>('');
   const [isDrawing, setIsDrawing] = useState(false);
   const [startPoint, setStartPoint] = useState<Point | null>(null);
   const pathRef = useRef<string>('');
   const drawStartTime = useRef<number>(0);  // ⚡ Track draw speed
+  const currentPoints = useRef<Point[]>([]);  // Track points for layer
 
   const panResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => !disabled,
@@ -48,16 +60,23 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
       // Start new path
       pathRef.current = `M${locationX},${locationY}`;
       setCurrentPath(pathRef.current);
+      
+      // Track points for multi-layer
+      currentPoints.current = [point];
     },
 
     onPanResponderMove: (event) => {
       if (disabled || !isDrawing) return;
       
       const { locationX, locationY } = event.nativeEvent;
+      const point = { x: locationX, y: locationY };
       
       // Add line to current point
       pathRef.current += ` L${locationX},${locationY}`;
       setCurrentPath(pathRef.current);
+      
+      // Track points for multi-layer
+      currentPoints.current.push(point);
     },
 
       onPanResponderRelease: () => {
@@ -66,7 +85,7 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
         setIsDrawing(false);
         
         // Extract points from path to check if user actually drew something
-        const points = extractPointsFromPath(pathRef.current);
+        const points = currentPoints.current;
         
         // ⚠️ Ignore if too few points (just a tap, not a drawing)
         if (points.length < 5) {
@@ -74,6 +93,7 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           setCurrentPath('');
           pathRef.current = '';
           setStartPoint(null);
+          currentPoints.current = [];
           return;
         }
         
@@ -92,6 +112,7 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           setCurrentPath('');
           pathRef.current = '';
           setStartPoint(null);
+          currentPoints.current = [];
           return;
         }
         
@@ -109,13 +130,64 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
         // Analyze the drawn path to determine type
         const drawingType = analyzeDrawing(pathRef.current, startPoint);
         
-        // Call callback with completed drawing AND draw speed
-        onDrawingComplete(pathRef.current, drawingType, drawSpeed);
+        // 🎨 MULTI-STEP MODE: Create layer and call onLayerComplete
+        if (multiStepMode && onLayerComplete) {
+          const firstPoint = points[0];
+          const lastPoint = points[points.length - 1];
+          
+          // Determine if drawing is circular
+          const endDistance = Math.sqrt(
+            Math.pow(lastPoint.x - firstPoint.x, 2) + 
+            Math.pow(lastPoint.y - firstPoint.y, 2)
+          );
+          const isCircular = endDistance < 50 && points.length > 10;
+          
+          // Calculate radius for circular drawings
+          let radius = 0;
+          if (isCircular) {
+            const centerX = points.reduce((sum, p) => sum + p.x, 0) / points.length;
+            const centerY = points.reduce((sum, p) => sum + p.y, 0) / points.length;
+            const radii = points.map(p => 
+              Math.sqrt(Math.pow(p.x - centerX, 2) + Math.pow(p.y - centerY, 2))
+            );
+            radius = radii.reduce((sum, r) => sum + r, 0) / radii.length;
+          }
+          
+          // Calculate direction
+          const direction = Math.atan2(
+            lastPoint.y - firstPoint.y,
+            lastPoint.x - firstPoint.x
+          ) * (180 / Math.PI);
+          
+          const layer: DrawingLayer = {
+            id: `layer_${Date.now()}`,
+            tool: activeTool,
+            path: pathRef.current,
+            points: [...points],
+            timestamp: Date.now(),
+            startZone: getZoneFromCoordinates(firstPoint.x / width * 100, firstPoint.y / height * 100),
+            endZone: getZoneFromCoordinates(lastPoint.x / width * 100, lastPoint.y / height * 100),
+            metadata: {
+              speed: drawSpeed,
+              distance: totalDistance,
+              direction,
+              isCircular,
+              radius: isCircular ? radius : undefined
+            }
+          };
+          
+          console.log(`🎨 Created layer: ${layer.tool} (${points.length} points, ${Math.round(totalDistance)}px)`);
+          onLayerComplete(layer);
+        } else {
+          // ✅ Legacy single-step mode
+          onDrawingComplete(pathRef.current, drawingType, drawSpeed);
+        }
         
         // Clear current path
         setCurrentPath('');
         pathRef.current = '';
         setStartPoint(null);
+        currentPoints.current = [];
       }
   });
 
@@ -171,6 +243,28 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     return points;
   };
 
+  // Helper to get tool color and style
+  const getToolStyle = (tool: DrawingToolType) => {
+    switch (tool) {
+      case 'running':
+        return { color: PremiumTheme.colors.gold.bright, width: 6, dashArray: '' };
+      case 'passing':
+        return { color: '#4CAF50', width: 5, dashArray: '' };
+      case 'shooting':
+        return { color: '#FF5252', width: 7, dashArray: '' };
+      case 'positioning':
+        return { color: '#2196F3', width: 4, dashArray: '5,5' };
+      case 'defending':
+        return { color: '#9C27B0', width: 5, dashArray: '' };
+      case 'awareness':
+        return { color: '#FF9800', width: 3, dashArray: '2,4' };
+      default:
+        return { color: PremiumTheme.colors.gold.bright, width: 5, dashArray: '' };
+    }
+  };
+
+  const currentToolStyle = getToolStyle(activeTool);
+
   return (
     <View 
       style={styles.overlay} 
@@ -184,32 +278,85 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
         pointerEvents="none"
       >
         <Defs>
-          {/* Gold gradient for drawing path */}
+          {/* Gradients for different tools */}
           <LinearGradient id="drawGold" x1="0%" y1="0%" x2="100%" y2="100%">
             <Stop offset="0%" stopColor="#FFD700" stopOpacity="1" />
             <Stop offset="50%" stopColor="#FFC700" stopOpacity="1" />
             <Stop offset="100%" stopColor="#FFA500" stopOpacity="1" />
           </LinearGradient>
+          <LinearGradient id="drawGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor="#66BB6A" stopOpacity="1" />
+            <Stop offset="50%" stopColor="#4CAF50" stopOpacity="1" />
+            <Stop offset="100%" stopColor="#388E3C" stopOpacity="1" />
+          </LinearGradient>
+          <LinearGradient id="drawRed" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor="#EF5350" stopOpacity="1" />
+            <Stop offset="50%" stopColor="#F44336" stopOpacity="1" />
+            <Stop offset="100%" stopColor="#C62828" stopOpacity="1" />
+          </LinearGradient>
+          <LinearGradient id="drawBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor="#42A5F5" stopOpacity="1" />
+            <Stop offset="50%" stopColor="#2196F3" stopOpacity="1" />
+            <Stop offset="100%" stopColor="#1565C0" stopOpacity="1" />
+          </LinearGradient>
+          <LinearGradient id="drawPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor="#AB47BC" stopOpacity="1" />
+            <Stop offset="50%" stopColor="#9C27B0" stopOpacity="1" />
+            <Stop offset="100%" stopColor="#6A1B9A" stopOpacity="1" />
+          </LinearGradient>
+          <LinearGradient id="drawOrange" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor="#FFA726" stopOpacity="1" />
+            <Stop offset="50%" stopColor="#FF9800" stopOpacity="1" />
+            <Stop offset="100%" stopColor="#EF6C00" stopOpacity="1" />
+          </LinearGradient>
         </Defs>
         
-        {/* Current drawing path with premium gold look */}
+        {/* 🎨 Render previous layers (completed drawings) */}
+        {multiStepMode && layers.map((layer, index) => {
+          const style = getToolStyle(layer.tool);
+          const gradientId = 
+            layer.tool === 'running' ? 'drawGold' :
+            layer.tool === 'passing' ? 'drawGreen' :
+            layer.tool === 'shooting' ? 'drawRed' :
+            layer.tool === 'positioning' ? 'drawBlue' :
+            layer.tool === 'defending' ? 'drawPurple' :
+            'drawOrange';
+          
+          return (
+            <Path
+              key={layer.id}
+              d={layer.path}
+              stroke={`url(#${gradientId})`}
+              strokeWidth={style.width}
+              strokeDasharray={style.dashArray}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity={0.7}
+            />
+          );
+        })}
+        
+        {/* Current drawing path with tool-specific style */}
         {currentPath && (
           <>
             {/* Outer glow effect */}
             <Path
               d={currentPath}
-              stroke="#FFD700"
-              strokeWidth={8}
+              stroke={currentToolStyle.color}
+              strokeWidth={currentToolStyle.width + 3}
+              strokeDasharray={currentToolStyle.dashArray}
               fill="none"
               strokeLinecap="round"
               strokeLinejoin="round"
               opacity={0.3}
             />
-            {/* Main gold path */}
+            {/* Main path with gradient */}
             <Path
               d={currentPath}
-              stroke="url(#drawGold)"
-              strokeWidth={5}
+              stroke={currentToolStyle.color}
+              strokeWidth={currentToolStyle.width}
+              strokeDasharray={currentToolStyle.dashArray}
               fill="none"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -219,11 +366,12 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
             <Path
               d={currentPath}
               stroke="#FFF"
-              strokeWidth={2}
+              strokeWidth={Math.max(currentToolStyle.width - 3, 2)}
+              strokeDasharray={currentToolStyle.dashArray}
               fill="none"
               strokeLinecap="round"
               strokeLinejoin="round"
-              opacity={0.6}
+              opacity={0.5}
             />
           </>
         )}

@@ -433,6 +433,77 @@ export interface DrawingPath {
   distance: number; // percentage of pitch
 }
 
+// ============================================================================
+// MULTI-STEP CREATIVE DRAWING TYPES
+// ============================================================================
+
+export type DrawingToolType = 
+  | 'running'      // 🏃 Player movement
+  | 'passing'      // ⚽ Pass/Through ball
+  | 'shooting'     // 🎯 Shot on goal
+  | 'positioning'  // ⭕ Circle positioning
+  | 'defending'    // 🛡️ Defensive action
+  | 'awareness';   // 👀 Visual awareness/scanning
+
+export interface DrawingTool {
+  type: DrawingToolType;
+  icon: string;
+  label: string;
+  color: string;
+  strokeWidth: number;
+  strokeStyle: 'solid' | 'dashed' | 'dotted';
+  description: string;
+}
+
+export interface DrawingLayer {
+  id: string;
+  tool: DrawingToolType;
+  path: string;
+  points: PathPoint[];
+  timestamp: number;
+  startZone: PitchZone;
+  endZone: PitchZone;
+  metadata?: {
+    speed?: number; // pixels per second
+    distance?: number;
+    direction?: number;
+    isCircular?: boolean;
+    radius?: number;
+  };
+}
+
+export interface MultiStepDrawing {
+  layers: DrawingLayer[];
+  totalSteps: number;
+  expectedSequence: DrawingToolType[];
+  userSequence: DrawingToolType[];
+  isComplete: boolean;
+}
+
+export interface CreativityScore {
+  baseScore: number;
+  creativityBonus: number;
+  sequenceBonus: number;
+  executionBonus: number;
+  totalScore: number;
+  feedback: string;
+}
+
+export interface MultiStepValidationResult {
+  isCorrect: boolean;
+  creativity: CreativityScore;
+  layerResults: {
+    layerIndex: number;
+    tool: DrawingToolType;
+    score: number;
+    feedback: string;
+    isCorrect: boolean;
+  }[];
+  overallFeedback: string;
+  xpEarned: number;
+  tacticalIQUpdates: TacticalIQGain;
+}
+
 
 
 
