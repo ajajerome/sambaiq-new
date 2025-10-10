@@ -24,6 +24,10 @@ import { PitchZone, getZoneFromCoordinates } from '../utils/pitchZones';
 import { getPlayerContext, updatePlayerProgress } from '../utils/drawingHelpers';
 import { PlayerProgressionContext } from '../types/smartDrawing';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+// 🧠 INTELLIGENT PITCH SYSTEM INTEGRATION
+import { pitchIntelligence, PitchContext } from './pitchIntelligence';
+import { GameStateManager, createGameStateFromScenario } from './gameStateManager';
+import { FORMATIONS, Formation, getFormationByPlayerCount } from '../types/formations';
 
 // ============================================================================
 // VALIDATION AI ENGINE
@@ -72,8 +76,27 @@ export class ValidationAI {
         return distanceValidation;
       }
       
-      // 6. SUCCESS - Generate positive feedback AND UPDATE PROGRESSION
-      return await this.generateSuccessFeedback(drawing, context, scenarioId, playerContext);
+      // 🧠 6. INTELLIGENT TACTICAL VALIDATION (if context available)
+      let tacticalBonus = 0;
+      let tacticalFeedback = '';
+      
+      if (context.gameContext) {
+        const tacticalResult = this.validateTacticalDecision(drawing, context);
+        if (tacticalResult.score > 60) {
+          tacticalBonus = Math.round((tacticalResult.score - 50) / 2); // 0-25 bonus
+          tacticalFeedback = tacticalResult.feedback;
+        }
+      }
+      
+      // 7. SUCCESS - Generate positive feedback AND UPDATE PROGRESSION
+      return await this.generateSuccessFeedback(
+        drawing, 
+        context, 
+        scenarioId, 
+        playerContext,
+        tacticalBonus,
+        tacticalFeedback
+      );
       
     } catch (error) {
       console.error('❌ ValidationAI Error:', error);
@@ -84,6 +107,63 @@ export class ValidationAI {
   // ==========================================================================
   // VALIDATION METHODS
   // ==========================================================================
+  
+  /**
+   * 🧠 INTELLIGENT TACTICAL VALIDATION
+   * Uses pitch intelligence to validate if the decision is tactically sound
+   */
+  private validateTacticalDecision(
+    drawing: RawDrawing,
+    context: QuestionContext
+  ): { valid: boolean; score: number; feedback: string } {
+    // Return default if no game context
+    if (!context.gameContext) {
+      return { valid: true, score: 50, feedback: '' };
+    }
+    
+    const { gameContext } = context;
+    
+    // Create pitch context
+    const formation = gameContext.formation || FORMATIONS['442'];
+    const pitchType = gameContext.pitchType || '11v11';
+    
+    const pitchContext = pitchIntelligence.createContext(
+      pitchType,
+      formation,
+      gameContext.ballPosition,
+      gameContext.ballHolder
+    );
+    
+    // Validate the tactical decision
+    const result = pitchIntelligence.validateTacticalDecision(
+      drawing.from,
+      drawing.to,
+      this.mapExpectedActionToTactical(context.expected_action),
+      pitchContext
+    );
+    
+    console.log('🧠 Tactical validation:', result);
+    
+    return result;
+  }
+  
+  /**
+   * Map expected action to tactical action name
+   */
+  private mapExpectedActionToTactical(action: ExpectedAction): string {
+    const mapping: Record<ExpectedAction, string> = {
+      'passning': 'passning',
+      'skott': 'skott',
+      'rörelse': 'rörelse',
+      'dribling': 'dribling',
+      'positionering': 'positionering',
+      'genombrott': 'passning',
+      'center': 'passning',
+      'försvarsrörelse': 'försvarsrörelse'
+    };
+    
+    return mapping[action] || 'passning';
+  }
   
   /**
    * Validate that the action type matches expected action
@@ -257,11 +337,14 @@ export class ValidationAI {
     drawing: RawDrawing,
     context: QuestionContext,
     scenarioId: string,
-    playerContext?: PlayerProgressionContext
+    playerContext?: PlayerProgressionContext,
+    tacticalBonus: number = 0,
+    tacticalFeedback: string = ''
   ): Promise<ValidationResult> {
-    const score = 100;
+    const baseScore = 100;
+    const score = Math.min(100, baseScore + tacticalBonus);
     
-    // Calculate XP with all bonuses
+    // Calculate XP with all bonuses (including tactical bonus)
     const xpEarned = await this.calculateXP(score, context, scenarioId, playerContext);
     
     // Calculate Tactical IQ updates
@@ -279,7 +362,8 @@ export class ValidationAI {
       console.log('✅ Progression updated:', {
         xp: xpEarned,
         tacticalIQ: tacticalIQUpdates,
-        scenario: scenarioId
+        scenario: scenarioId,
+        tacticalBonus
       });
     }
     
@@ -293,10 +377,15 @@ export class ValidationAI {
       ? ` ${context.tactical_principle} är nyckeln här!`
       : '';
     
+    // Add intelligent tactical feedback if available
+    const intelligentFeedback = tacticalFeedback 
+      ? ` 🧠 ${tacticalFeedback}` 
+      : '';
+    
     return {
       valid: true,
       score,
-      feedback: baseFeedback + tacticalInsight,
+      feedback: baseFeedback + tacticalInsight + intelligentFeedback,
       learning_achieved: context.learning_goal,
       tactical_insight: context.tactical_principle,
       source_reference: this.getSourceReference(context),

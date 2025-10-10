@@ -8,6 +8,13 @@ export const scenarios = {
     difficulty: 1,
     xp: 50,
     type: 'shooting',
+    // 🧠 INTELLIGENT PITCH CONTEXT
+    gameContext: {
+      phase: 'attack' as const,
+      ballPosition: { x: 50, y: 20 },
+      possession: 'own' as const,
+      pitchType: '11v11' as const
+    },
     setup: {
       playerPosition: { x: 50, y: 20 },  // Spelaren framför motståndarens mål
       ballPosition: { x: 50, y: 20 },

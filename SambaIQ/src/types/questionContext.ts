@@ -182,6 +182,20 @@ export interface QuestionContext {
     teammates?: string[];   // ["Sarah", "Alex"]
   };
   
+  // 🧠 INTELLIGENT PITCH CONTEXT (optional)
+  gameContext?: {
+    phase: 'build_up' | 'attack' | 'transition_attack' | 'transition_defense' | 'set_piece' | 'pressing' | 'defending';
+    ballPosition: PercentCoordinate;
+    possession: 'own' | 'opponent';
+    formation?: any;  // Formation type from formations.ts
+    pitchType?: '5v5' | '7v7' | '9v9' | '11v11';
+    ballHolder?: {
+      position: PercentCoordinate;
+      role: string;
+      team: 'own' | 'opponent';
+    };
+  };
+  
   // Validation parameters
   allow_multiple_solutions?: boolean;
   require_exact_path?: boolean;  // false = only endpoints matter
