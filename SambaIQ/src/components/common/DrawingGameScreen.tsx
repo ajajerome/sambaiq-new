@@ -47,9 +47,60 @@ interface DrawingGameScreenProps {
   };
 }
 
+// Helper: Convert multi-step scenario to legacy format for rendering
+const createLegacyScenarioFromMultiStep = (multiScenario: any): any => {
+  // Extract player position from pitchContext
+  const userPlayerConfig = multiScenario.pitchContext.playerConfiguration.userPlayer;
+  const userPlayerZone = userPlayerConfig.zone;
+  const userPlayerCoords = getZoneCoordinates(userPlayerZone);
+  
+  // Get teammates and opponents
+  const teammates = multiScenario.pitchContext.playerConfiguration.teammates.map((t: any) => ({
+    x: getZoneCoordinates(t.zone).x,
+    y: getZoneCoordinates(t.zone).y,
+    role: t.role
+  }));
+  
+  const opponents = multiScenario.pitchContext.playerConfiguration.opponents.map((o: any) => ({
+    x: getZoneCoordinates(o.zone).x,
+    y: getZoneCoordinates(o.zone).y,
+    role: o.role
+  }));
+  
+  return {
+    id: multiScenario.id,
+    title: multiScenario.title,
+    description: multiScenario.description,
+    type: 'passing', // Default type for multi-step
+    difficulty: multiScenario.difficulty,
+    xp: multiScenario.xpRewards.baseXP,
+    ageGroup: multiScenario.ageGroup,
+    setup: {
+      playerPosition: { x: userPlayerCoords.x, y: userPlayerCoords.y },
+      ballPosition: { x: userPlayerCoords.x, y: userPlayerCoords.y },
+      teammates,
+      opponents,
+      targetArea: { x: 50, y: 70, radius: 15 } // Dummy target
+    },
+    coaching: {
+      positive: multiScenario.feedbackSystem.coachingQuotes.success[0]?.text || 'Bra jobbat!',
+      constructive: multiScenario.feedbackSystem.coachingQuotes.incorrect[0]?.text || 'Försök igen!'
+    },
+    learning_objective: multiScenario.tacticalSituation.tacticalPrinciple
+  };
+};
+
 const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route }) => {
   const { scenarioId } = route.params;
-  const scenario = NEW_INTELLIGENT_SCENARIOS[scenarioId as keyof typeof NEW_INTELLIGENT_SCENARIOS] || NEW_INTELLIGENT_SCENARIOS['scenario_first_goal'];
+  
+  // 🎨 Check if this is a multi-step scenario first
+  const multiScenarioCheck = getMultiStepScenario(scenarioId);
+  const isMultiStepScenario = !!multiScenarioCheck;
+  
+  // Use multi-step scenario or fall back to old scenario
+  const scenario = isMultiStepScenario 
+    ? createLegacyScenarioFromMultiStep(multiScenarioCheck)
+    : (NEW_INTELLIGENT_SCENARIOS[scenarioId as keyof typeof NEW_INTELLIGENT_SCENARIOS] || NEW_INTELLIGENT_SCENARIOS['scenario_first_goal']);
 
   // 📱 Responsive pitch dimensions (updates on screen size change)
   const pitch = useResponsivePitch();
@@ -57,7 +108,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   const PITCH_HEIGHT = pitch.height;
 
   const [gameState, setGameState] = useState<'question' | 'drawing' | 'animating' | 'success' | 'fail'>(
-    scenario.type === 'theory_practice' ? 'question' : 'drawing'
+    isMultiStepScenario ? 'drawing' : (scenario.type === 'theory_practice' ? 'question' : 'drawing')
   );
   const [drawnPaths, setDrawnPaths] = useState<Array<{path: string, type: 'line' | 'circle' | 'arrow'}>>([]);
   const [showSolution, setShowSolution] = useState(false);
@@ -113,16 +164,16 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     loadUserProfile();
   }, []);
   
-  // 🎨 Check if this is a multi-step scenario
+  // 🎨 Initialize multi-step mode if needed
   useEffect(() => {
-    const multiScenario = getMultiStepScenario(scenarioId);
-    if (multiScenario) {
+    if (isMultiStepScenario && multiScenarioCheck) {
       setMultiStepMode(true);
-      setMultiStepScenario(multiScenario);
-      setActiveTool(multiScenario.expectedSequence[0] || 'running');
-      console.log(`🎨 Multi-Step Mode aktiverat: ${multiScenario.title}`);
+      setMultiStepScenario(multiScenarioCheck);
+      setActiveTool(multiScenarioCheck.expectedSequence[0] || 'running');
+      console.log(`🎨 Multi-Step Mode aktiverat: ${multiScenarioCheck.title}`);
+      console.log(`🎨 Expected sequence:`, multiScenarioCheck.expectedSequence);
     }
-  }, [scenarioId]);
+  }, [isMultiStepScenario, multiScenarioCheck]);
   
   // 🎯 Generate question context when scenario loads
   useEffect(() => {
