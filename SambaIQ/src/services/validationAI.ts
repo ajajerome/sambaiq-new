@@ -179,9 +179,9 @@ export class ValidationAI {
     
     const blockedZones = this.normalizeZoneDefinition(context.blocked_by);
     
-    // Check if path crosses any blocked zone
+    // Check if path crosses any blocked zone (with SMALLER tolerance than target)
     const pathCrossesBlocker = drawing.path.some(point => 
-      this.isPointInZones(point, blockedZones)
+      this.isPointInZones(point, blockedZones, 10) // 10% tolerance for blockers (vs 20% for targets)
     );
     
     if (pathCrossesBlocker) {
@@ -621,9 +621,14 @@ export class ValidationAI {
   
   /**
    * Check if point is within any of the given zones
+   * @param customTolerance - Override default tolerance (for blocked zones)
    */
-  private isPointInZones(point: PercentCoordinate, zones: PercentCoordinate[]): boolean {
-    const tolerance = 20; // 20% tolerance (was 15, increased for shooting scenarios)
+  private isPointInZones(
+    point: PercentCoordinate, 
+    zones: PercentCoordinate[], 
+    customTolerance?: number
+  ): boolean {
+    const tolerance = customTolerance ?? 20; // 20% default for targets, 10% for blockers
     
     return zones.some(zone => {
       const distance = this.calculateDistance(point, zone);
