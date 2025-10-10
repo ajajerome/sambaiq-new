@@ -1037,36 +1037,6 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       />
       )}
       
-      {/* DEBUG: Markera spelarens exakta position */}
-      {gameState === 'drawing' && (
-        <>
-          <Circle
-            cx={PITCH_WIDTH * scenario.setup.playerPosition.x / 100}
-            cy={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100}
-            r={8}
-            fill="none"
-            stroke="#00FF00"
-            strokeWidth={3}
-          />
-          {/* Kryss på spelaren */}
-          <Line
-            x1={PITCH_WIDTH * scenario.setup.playerPosition.x / 100 - 6}
-            y1={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100 - 6}
-            x2={PITCH_WIDTH * scenario.setup.playerPosition.x / 100 + 6}
-            y2={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100 + 6}
-            stroke="#00FF00"
-            strokeWidth={2}
-          />
-          <Line
-            x1={PITCH_WIDTH * scenario.setup.playerPosition.x / 100 + 6}
-            y1={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100 - 6}
-            x2={PITCH_WIDTH * scenario.setup.playerPosition.x / 100 - 6}
-            y2={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100 + 6}
-            stroke="#00FF00"
-            strokeWidth={2}
-          />
-        </>
-      )}
       
       {/* Target area REMOVED - too easy! */}
       

@@ -23,125 +23,128 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
     <View style={styles.container}>
       <Svg width={width} height={height} style={styles.pitch}>
         <Defs>
-          {/* Grass Gradient - Professional Football Look */}
-          <LinearGradient id="grassGradient" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="#2E8B57" stopOpacity="1" />
-            <Stop offset="50%" stopColor="#228B22" stopOpacity="1" />
-            <Stop offset="100%" stopColor="#006400" stopOpacity="1" />
+          {/* Premium Black Pitch Gradient - Football Manager Style */}
+          <LinearGradient id="pitchGradient" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0%" stopColor="#1C1C1E" stopOpacity="1" />
+            <Stop offset="50%" stopColor="#0A0A0A" stopOpacity="1" />
+            <Stop offset="100%" stopColor="#000000" stopOpacity="1" />
           </LinearGradient>
           
-          {/* Pitch Shadow Gradient */}
-          <RadialGradient id="pitchShadow" cx="50%" cy="50%" r="70%">
-            <Stop offset="0%" stopColor="transparent" stopOpacity="0" />
+          {/* Subtle Glow Effect */}
+          <RadialGradient id="pitchGlow" cx="50%" cy="50%" r="70%">
+            <Stop offset="0%" stopColor="rgba(255, 215, 0, 0.03)" stopOpacity="1" />
             <Stop offset="70%" stopColor="transparent" stopOpacity="0" />
-            <Stop offset="100%" stopColor="#000000" stopOpacity="0.15" />
+            <Stop offset="100%" stopColor="rgba(0, 0, 0, 0.3)" stopOpacity="1" />
           </RadialGradient>
           
-          {/* Goal Area Gradient */}
+          {/* Goal Area Gradient - Gold Accent */}
           <LinearGradient id="goalGradient" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="rgba(255, 255, 255, 0.2)" stopOpacity="1" />
-            <Stop offset="100%" stopColor="rgba(255, 255, 255, 0.05)" stopOpacity="1" />
+            <Stop offset="0%" stopColor="rgba(255, 215, 0, 0.08)" stopOpacity="1" />
+            <Stop offset="100%" stopColor="rgba(255, 215, 0, 0.02)" stopOpacity="1" />
           </LinearGradient>
           
-          {/* Center Circle Gradient */}
+          {/* Center Circle Gold Glow */}
           <RadialGradient id="centerGradient" cx="50%" cy="50%" r="50%">
-            <Stop offset="0%" stopColor="rgba(255, 255, 255, 0.1)" stopOpacity="1" />
-            <Stop offset="100%" stopColor="rgba(255, 255, 255, 0.3)" stopOpacity="1" />
+            <Stop offset="0%" stopColor="rgba(255, 215, 0, 0.06)" stopOpacity="1" />
+            <Stop offset="100%" stopColor="rgba(255, 215, 0, 0.15)" stopOpacity="1" />
           </RadialGradient>
+          
+          {/* Line Glow Effect */}
+          <filter id="goldGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="1.5" result="blur" />
+            <feFlood floodColor="#FFD700" floodOpacity="0.4" />
+            <feComposite in2="blur" operator="in" result="glow" />
+            <feMerge>
+              <feMergeNode in="glow" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
         </Defs>
 
-        {/* Main Pitch Background with Gradient */}
+        {/* Main Pitch Background - Premium Black */}
         <Rect
           x={0}
           y={0}
           width={width}
           height={height}
-          fill="url(#grassGradient)"
+          fill="url(#pitchGradient)"
           rx={8}
           ry={8}
         />
         
-        {/* Pitch Shadow/Depth Effect */}
+        {/* Subtle Gold Glow Overlay */}
         <Rect
           x={0}
           y={0}
           width={width}
           height={height}
-          fill="url(#pitchShadow)"
+          fill="url(#pitchGlow)"
           rx={8}
           ry={8}
         />
 
         {/* Professional Pitch Markings */}
         
-        {/* Outer Border with Premium Style */}
+        {/* Outer Border - Gold Glow */}
         <Rect
           x={4}
           y={4}
           width={width - 8}
           height={height - 8}
           fill="none"
-          stroke="#FFFFFF"
-          strokeWidth={3}
+          stroke="#FFD700"
+          strokeWidth={2.5}
           rx={4}
           ry={4}
-          opacity={0.9}
+          opacity={0.7}
+          filter="url(#goldGlow)"
         />
 
-        {/* Center Line with Glow Effect */}
+        {/* Center Line - Gold Glow */}
         <Line
           x1={0}
           y1={height / 2}
           x2={width}
           y2={height / 2}
-          stroke="#FFFFFF"
-          strokeWidth={3}
-          opacity={0.9}
+          stroke="#FFD700"
+          strokeWidth={2.5}
+          opacity={0.7}
+          filter="url(#goldGlow)"
         />
         
-        {/* Center Line Glow */}
-        <Line
-          x1={0}
-          y1={height / 2}
-          x2={width}
-          y2={height / 2}
-          stroke="#FFFFFF"
-          strokeWidth={6}
-          opacity={0.3}
-        />
-
-        {/* Enhanced Center Circle */}
+        {/* Enhanced Center Circle with Gold */}
         <Circle
           cx={width / 2}
           cy={height / 2}
           r={width * 0.12}
           fill="url(#centerGradient)"
-          stroke="#FFFFFF"
+          stroke="#FFD700"
           strokeWidth={2.5}
-          opacity={0.8}
+          opacity={0.7}
+          filter="url(#goldGlow)"
         />
         
-        {/* Center Spot */}
+        {/* Center Spot - Gold */}
         <Circle
           cx={width / 2}
           cy={height / 2}
           r={4}
-          fill="#FFFFFF"
+          fill="#FFD700"
           opacity={0.9}
         />
 
         {/* Enhanced Goal Areas */}
         
-        {/* Top Goal Area (Penalty Box) */}
+        {/* Top Goal Area (Penalty Box) - Gold Accent */}
         <Rect
           x={width * 0.25}
           y={0}
           width={width * 0.5}
           height={height * 0.18}
           fill="url(#goalGradient)"
-          stroke="#FFFFFF"
-          strokeWidth={2.5}
-          opacity={0.8}
+          stroke="#FFD700"
+          strokeWidth={2}
+          opacity={0.5}
         />
         
         {/* Top Goal Area (6-yard box) */}
@@ -151,21 +154,21 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
           width={width * 0.3}
           height={height * 0.1}
           fill="none"
-          stroke="#FFFFFF"
-          strokeWidth={2}
-          opacity={0.8}
+          stroke="#FFD700"
+          strokeWidth={1.5}
+          opacity={0.4}
         />
 
-        {/* Bottom Goal Area (Penalty Box) */}
+        {/* Bottom Goal Area (Penalty Box) - Gold Accent */}
         <Rect
           x={width * 0.25}
           y={height * 0.82}
           width={width * 0.5}
           height={height * 0.18}
           fill="url(#goalGradient)"
-          stroke="#FFFFFF"
-          strokeWidth={2.5}
-          opacity={0.8}
+          stroke="#FFD700"
+          strokeWidth={2}
+          opacity={0.5}
         />
         
         {/* Bottom Goal Area (6-yard box) */}
@@ -175,12 +178,12 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
           width={width * 0.3}
           height={height * 0.1}
           fill="none"
-          stroke="#FFFFFF"
-          strokeWidth={2}
-          opacity={0.8}
+          stroke="#FFD700"
+          strokeWidth={1.5}
+          opacity={0.4}
         />
 
-        {/* Premium Goal Posts */}
+        {/* Premium Goal Posts - Gold */}
         
         {/* Top Goal */}
         <Rect
@@ -188,9 +191,10 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
           y={-2}
           width={width * 0.16}
           height={6}
-          fill="#FFFFFF"
+          fill="#FFD700"
           rx={3}
           ry={3}
+          opacity={0.8}
         />
         
         {/* Bottom Goal */}
@@ -199,9 +203,10 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
           y={height - 4}
           width={width * 0.16}
           height={6}
-          fill="#FFFFFF"
+          fill="#FFD700"
           rx={3}
           ry={3}
+          opacity={0.8}
         />
 
         {/* Corner Arcs */}

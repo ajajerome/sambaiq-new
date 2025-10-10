@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { View, StyleSheet, PanResponder, Dimensions, Text, Vibration } from 'react-native';
-import Svg, { Path, Circle, Line } from 'react-native-svg';
+import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop, Filter, FeGaussianBlur, FeFlood, FeComposite, FeMerge, FeMergeNode } from 'react-native-svg';
+import { PremiumTheme } from '../../styles/PremiumTheme';
 
 const { width, height } = Dimensions.get('window');
 
@@ -175,24 +176,56 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
       style={styles.overlay} 
       {...panResponder.panHandlers}
     >
-      {/* SVG for drawing path only */}
+      {/* SVG for drawing path - Premium Gold Style */}
       <Svg 
         width={width} 
         height={height} 
         style={StyleSheet.absoluteFillObject}
         pointerEvents="none"
       >
-        {/* Current drawing path */}
+        <Defs>
+          {/* Gold gradient for drawing path */}
+          <LinearGradient id="drawGold" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor="#FFD700" stopOpacity="1" />
+            <Stop offset="50%" stopColor="#FFC700" stopOpacity="1" />
+            <Stop offset="100%" stopColor="#FFA500" stopOpacity="1" />
+          </LinearGradient>
+        </Defs>
+        
+        {/* Current drawing path with premium gold look */}
         {currentPath && (
-          <Path
-            d={currentPath}
-            stroke="#007AFF"
-            strokeWidth={4}
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity={0.8}
-          />
+          <>
+            {/* Outer glow effect */}
+            <Path
+              d={currentPath}
+              stroke="#FFD700"
+              strokeWidth={8}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity={0.3}
+            />
+            {/* Main gold path */}
+            <Path
+              d={currentPath}
+              stroke="url(#drawGold)"
+              strokeWidth={5}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity={0.95}
+            />
+            {/* Inner highlight */}
+            <Path
+              d={currentPath}
+              stroke="#FFF"
+              strokeWidth={2}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              opacity={0.6}
+            />
+          </>
         )}
       </Svg>
     </View>
