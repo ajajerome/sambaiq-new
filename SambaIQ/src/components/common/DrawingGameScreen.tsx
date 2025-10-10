@@ -88,6 +88,8 @@ interface NormalizedScenario {
  * This is the single source of truth for scenario structure
  */
 const normalizeScenario = (rawScenario: any, isMultiStep: boolean = false): NormalizedScenario => {
+  console.log('🔄 Normalizing scenario:', { id: rawScenario?.id, isMultiStep });
+  
   if (isMultiStep) {
     // Extract data from multi-step scenario
     const userPlayerZone = rawScenario.pitchContext?.playerConfiguration?.userPlayer?.zone || 'B4';
@@ -144,10 +146,11 @@ const normalizeScenario = (rawScenario: any, isMultiStep: boolean = false): Norm
       },
       learning_objective: rawScenario.tacticalSituation?.tacticalPrinciple || 'Taktisk förståelse'
     };
-  } else {
-    // Normalize legacy scenario
-    const setup = rawScenario.setup || {};
-    return {
+  }
+  
+  // Normalize legacy scenario
+  const setup = rawScenario.setup || {};
+  return {
       id: rawScenario.id,
       title: rawScenario.title,
       description: rawScenario.description,
@@ -194,7 +197,6 @@ const normalizeScenario = (rawScenario: any, isMultiStep: boolean = false): Norm
       },
       learning_objective: rawScenario.learning_objective || 'Taktisk förståelse'
     };
-  }
 };
 
 const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route }) => {
@@ -207,6 +209,20 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   const rawScenario = isMultiStepScenario 
     ? multiScenarioRaw
     : (NEW_INTELLIGENT_SCENARIOS[scenarioId as keyof typeof NEW_INTELLIGENT_SCENARIOS] || NEW_INTELLIGENT_SCENARIOS['scenario_first_goal']);
+  
+  // Safety check: ensure rawScenario exists
+  if (!rawScenario) {
+    console.error('❌ No scenario found for ID:', scenarioId);
+    // Return early with error screen
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#000' }}>
+        <Text style={{ color: '#FFD700', fontSize: 20 }}>Scenario hittades inte</Text>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginTop: 20, padding: 15, backgroundColor: '#FFD700' }}>
+          <Text style={{ color: '#000', fontWeight: 'bold' }}>Gå tillbaka</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
   
   // Normalize to consistent structure
   const scenario: NormalizedScenario = normalizeScenario(rawScenario, isMultiStepScenario);
@@ -278,14 +294,14 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   
   // 🎨 Initialize multi-step mode if needed
   useEffect(() => {
-    if (isMultiStepScenario && multiScenarioCheck) {
+    if (isMultiStepScenario && multiScenarioRaw) {
       setMultiStepMode(true);
-      setMultiStepScenario(multiScenarioCheck);
-      setActiveTool(multiScenarioCheck.expectedSequence[0] || 'running');
-      console.log(`🎨 Multi-Step Mode aktiverat: ${multiScenarioCheck.title}`);
-      console.log(`🎨 Expected sequence:`, multiScenarioCheck.expectedSequence);
+      setMultiStepScenario(multiScenarioRaw);
+      setActiveTool(multiScenarioRaw.expectedSequence[0] || 'running');
+      console.log(`🎨 Multi-Step Mode aktiverat: ${multiScenarioRaw.title}`);
+      console.log(`🎨 Expected sequence:`, multiScenarioRaw.expectedSequence);
     }
-  }, [isMultiStepScenario, multiScenarioCheck]);
+  }, [isMultiStepScenario, multiScenarioRaw]);
   
   // 🎯 Generate question context when scenario loads
   useEffect(() => {
