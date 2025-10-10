@@ -55,25 +55,58 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
       setCurrentPath(pathRef.current);
     },
 
-    onPanResponderRelease: () => {
-      if (disabled || !isDrawing) return;
-      
-      setIsDrawing(false);
-      
-      // ⚡ Haptic feedback on drawing complete
-      Vibration.vibrate(30);  // Short vibration (30ms)
-      
-      // Analyze the drawn path to determine type
-      const drawingType = analyzeDrawing(pathRef.current, startPoint);
-      
-      // Call callback with completed drawing
-      onDrawingComplete(pathRef.current, drawingType);
-      
-      // Clear current path
-      setCurrentPath('');
-      pathRef.current = '';
-      setStartPoint(null);
-    }
+      onPanResponderRelease: () => {
+        if (disabled || !isDrawing) return;
+        
+        setIsDrawing(false);
+        
+        // Extract points from path to check if user actually drew something
+        const points = extractPointsFromPath(pathRef.current);
+        
+        // ⚠️ Ignore if too few points (just a tap, not a drawing)
+        if (points.length < 5) {
+          console.log('⚠️ Too few points - ignoring tap');
+          setCurrentPath('');
+          pathRef.current = '';
+          setStartPoint(null);
+          return;
+        }
+        
+        // Calculate total path length
+        let totalDistance = 0;
+        for (let i = 1; i < points.length; i++) {
+          const dx = points[i].x - points[i - 1].x;
+          const dy = points[i].y - points[i - 1].y;
+          totalDistance += Math.sqrt(dx * dx + dy * dy);
+        }
+        
+        // ⚠️ Ignore if path is too short (accidental tap)
+        const MIN_DRAWING_LENGTH = 20; // pixels
+        if (totalDistance < MIN_DRAWING_LENGTH) {
+          console.log(`⚠️ Drawing too short (${Math.round(totalDistance)}px) - ignoring`);
+          setCurrentPath('');
+          pathRef.current = '';
+          setStartPoint(null);
+          return;
+        }
+        
+        // ✅ Valid drawing - proceed with validation
+        console.log(`✅ Valid drawing detected (${Math.round(totalDistance)}px, ${points.length} points)`);
+        
+        // ⚡ Haptic feedback on drawing complete
+        Vibration.vibrate(30);  // Short vibration (30ms)
+        
+        // Analyze the drawn path to determine type
+        const drawingType = analyzeDrawing(pathRef.current, startPoint);
+        
+        // Call callback with completed drawing
+        onDrawingComplete(pathRef.current, drawingType);
+        
+        // Clear current path
+        setCurrentPath('');
+        pathRef.current = '';
+        setStartPoint(null);
+      }
   });
 
   const analyzeDrawing = (path: string, start: Point | null): 'line' | 'circle' | 'arrow' => {
