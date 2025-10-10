@@ -17,7 +17,7 @@ import QuestionScreen from './QuestionScreen';
 import Player from '../football/Player';
 import Ball from '../football/Ball';
 import TacticalOverlay from '../football/TacticalOverlay';
-import { scenarios, ScenarioType } from '../../data/scenarios';
+import { allScenarios, AllScenarioType } from '../../data/scenarios';
 import PremiumTheme from '../../styles/PremiumTheme';
 import { getUserProfile, teamColorMap } from '../../utils/userProfile';
 import { getZoneFromCoordinates, getZoneCoordinates, getZoneName } from '../../utils/pitchZones';
@@ -43,7 +43,7 @@ interface DrawingGameScreenProps {
 
 const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route }) => {
   const { scenarioId } = route.params;
-  const scenario: ScenarioType = scenarios[scenarioId as keyof typeof scenarios] || scenarios['scenario_1'];
+  const scenario: AllScenarioType = allScenarios[scenarioId as keyof typeof allScenarios] || allScenarios['scenario_1'];
 
   // 📱 Responsive pitch dimensions (updates on screen size change)
   const pitch = useResponsivePitch();
