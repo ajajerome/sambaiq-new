@@ -1061,7 +1061,12 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         <QuestionScreen
           question={scenario.question.text}
           context={scenario.question.context}
-          options={scenario.question.options}
+          options={scenario.question.options.map((opt, index) => ({
+            id: `option_${index}`,
+            text: opt.text,
+            isCorrect: opt.correct,
+            explanation: opt.explanation
+          }))}
           onCorrectAnswer={handleQuestionCorrect}
           coaching={scenario.coaching}
         />
