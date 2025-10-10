@@ -20,6 +20,10 @@ import { getZoneFromCoordinates, getZoneCoordinates, getZoneName } from '../../u
 import { smartDrawingEngine } from '../../utils/smartDrawingEngine';
 import { convertPathToDrawingPath, getPlayerContext, updatePlayerProgress } from '../../utils/drawingHelpers';
 import { DetailedResult } from '../../types/smartDrawing';
+// 🎯 ValidationAI Integration
+import { validationAI } from '../../services/validationAI';
+import { questionGenerationService } from '../../services/questionGenerationService';
+import { QuestionContext, RawDrawing, ValidationResult } from '../../types/questionContext';
 // 📱 Responsive layout hook
 import useResponsivePitch from '../../hooks/useResponsivePitch';
 
@@ -55,6 +59,11 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   const [smartResult, setSmartResult] = useState<DetailedResult | null>(null);
   const [useSmartEngine, setUseSmartEngine] = useState<boolean>(false); // Disabled until Smart Engine path parsing is fixed
   
+  // 🎯 ValidationAI state
+  const [questionContext, setQuestionContext] = useState<QuestionContext | null>(null);
+  const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
+  const [useValidationAI, setUseValidationAI] = useState<boolean>(true); // ✅ ENABLED by default!
+  
   // Hämta användarprofil
   useEffect(() => {
     const loadUserProfile = async () => {
@@ -66,6 +75,18 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     };
     loadUserProfile();
   }, []);
+  
+  // 🎯 Generate question context when scenario loads
+  useEffect(() => {
+    try {
+      const context = questionGenerationService.generateQuestionContext(scenario);
+      setQuestionContext(context);
+      console.log('✅ Question context generated:', context.question_text);
+    } catch (error) {
+      console.error('❌ Failed to generate question context:', error);
+      setUseValidationAI(false); // Fallback to old validation
+    }
+  }, [scenario.id]);
 
   const handleQuestionCorrect = () => {
     setGameState('drawing');
@@ -77,6 +98,71 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     
     // Analyze the drawing based on scenario type
     analyzeDrawing(path, type);
+  };
+  
+  // 🎯 VALIDATION AI VALIDATION (NEW!)
+  const runValidationAI = async (path: string, type: 'line' | 'circle' | 'arrow') => {
+    if (!questionContext) {
+      console.error('❌ No question context available');
+      return false;
+    }
+    
+    // Extract path points
+    const pathPoints = extractPathPoints(path);
+    if (pathPoints.length === 0) {
+      setGameState('fail');
+      setShowSolution(true);
+      return false;
+    }
+    
+    // Get start and end points
+    const startPoint = pathPoints[0];
+    const endPoint = pathPoints[pathPoints.length - 1];
+    
+    // Convert to percent coordinates
+    const startPercent = {
+      x: (startPoint.x / PITCH_WIDTH) * 100,
+      y: (startPoint.y / PITCH_HEIGHT) * 100
+    };
+    
+    const endPercent = {
+      x: (endPoint.x / PITCH_WIDTH) * 100,
+      y: (endPoint.y / PITCH_HEIGHT) * 100
+    };
+    
+    // Convert all path points
+    const pathPercent = pathPoints.map(p => ({
+      x: (p.x / PITCH_WIDTH) * 100,
+      y: (p.y / PITCH_HEIGHT) * 100
+    }));
+    
+    // Create RawDrawing object
+    const drawing: RawDrawing = {
+      type: type,
+      from: startPercent,
+      to: endPercent,
+      path: pathPercent
+    };
+    
+    // Validate with ValidationAI
+    console.log('🎯 Running ValidationAI...');
+    const result = validationAI.validate(drawing, questionContext);
+    setValidationResult(result);
+    
+    console.log('📊 ValidationAI Result:', result);
+    console.log('  Valid:', result.valid);
+    console.log('  Score:', result.score);
+    console.log('  Feedback:', result.feedback);
+    
+    // Show result after brief animation
+    setTimeout(() => {
+      setGameState(result.valid ? 'success' : 'fail');
+      if (!result.valid || result.show_optimal_path) {
+        setShowSolution(true);
+      }
+    }, 1000);
+    
+    return result.valid;
   };
 
   // 🧠 SMART DRAWING ENGINE VALIDATION
@@ -267,7 +353,18 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       return;
     }
     
-    // 🧠 Try Smart Engine first (if enabled and available)
+    // 🎯 Try ValidationAI FIRST (if enabled and available)
+    if (useValidationAI && questionContext) {
+      try {
+        await runValidationAI(path, type);
+        return; // ValidationAI handled everything
+      } catch (error) {
+        console.error('ValidationAI error, falling back to old validation:', error);
+        // Fall through to old validation below
+      }
+    }
+    
+    // 🧠 Try Smart Engine (if enabled and available)
     if (useSmartEngine) {
       try {
         await runSmartEngineValidation(path);
@@ -808,8 +905,31 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
                    'RÄTT POSITION!'}
                 </Text>
                 
-                {/* 🧠 Smart Engine Feedback (if available) */}
-                {smartResult ? (
+                {/* 🎯 ValidationAI Feedback (PRIORITY!) */}
+                {validationResult && validationResult.valid ? (
+                  <>
+                    <Text style={styles.smartScore}>
+                      Score: {validationResult.score}/100
+                    </Text>
+                    <Text style={styles.successExplanation}>
+                      {validationResult.feedback}
+                    </Text>
+                    {validationResult.xp_earned && (
+                      <Text style={styles.rewardText}>+{validationResult.xp_earned} XP</Text>
+                    )}
+                    {validationResult.learning_achieved && (
+                      <Text style={styles.learningAchieved}>
+                        📚 {validationResult.learning_achieved}
+                      </Text>
+                    )}
+                    {validationResult.source_reference && (
+                      <Text style={styles.coachingQuote}>
+                        {validationResult.source_reference}
+                      </Text>
+                    )}
+                  </>
+                ) : smartResult ? (
+                  /* 🧠 Smart Engine Feedback (fallback) */
                   <>
                     <Text style={styles.smartScore}>
                       Score: {smartResult.score}/100
@@ -828,6 +948,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
                     )}
                   </>
                 ) : (
+                  /* Original fallback */
                   <>
                     <Text style={styles.successExplanation}>
                       {scenario.correctSolution.explanation}
@@ -859,8 +980,34 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
                 <Text style={styles.failEmoji}>😅</Text>
                 <Text style={styles.failTitle}>Inte riktigt!</Text>
                 
-                {/* 🧠 Smart Engine Feedback (if available) */}
-                {smartResult ? (
+                {/* 🎯 ValidationAI Feedback (PRIORITY!) */}
+                {validationResult && !validationResult.valid ? (
+                  <>
+                    <Text style={styles.smartScore}>
+                      Score: {validationResult.score}/100
+                    </Text>
+                    <Text style={styles.failExplanation}>
+                      {validationResult.feedback}
+                    </Text>
+                    {validationResult.hint && (
+                      <View style={styles.hintBox}>
+                        <Text style={styles.hintText}>💡 Hint:</Text>
+                        <Text style={styles.hintDescription}>
+                          {validationResult.hint}
+                        </Text>
+                      </View>
+                    )}
+                    {validationResult.suggestion && (
+                      <View style={styles.hintBox}>
+                        <Text style={styles.hintText}>🎯 Suggestion:</Text>
+                        <Text style={styles.hintDescription}>
+                          {validationResult.suggestion}
+                        </Text>
+                      </View>
+                    )}
+                  </>
+                ) : smartResult ? (
+                  /* 🧠 Smart Engine Feedback (fallback) */
                   <>
                     <Text style={styles.smartScore}>
                       Score: {smartResult.score}/100
@@ -1041,6 +1188,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
     marginBottom: 25,
+  },
+  learningAchieved: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#00B04F',
+    textAlign: 'center',
+    marginVertical: 8,
+    paddingHorizontal: 20,
   },
   // 🧠 Smart Engine Styles
   smartScore: {
