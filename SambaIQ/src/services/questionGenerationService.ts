@@ -23,7 +23,8 @@ import {
   ExpectedAction,
   KnowledgeSource,
   PlayerRole,
-  ScenarioType
+  ScenarioType,
+  PitchOrientationConfig
 } from '../types/questionContext';
 import { scenarios, ScenarioType as OldScenarioType } from '../data/scenarios';
 import { aiQuestionGenerator, AIQuestionRequest, AIQuestionResponse } from './aiQuestionGenerator';

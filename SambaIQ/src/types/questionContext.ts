@@ -24,6 +24,28 @@ export type ExpectedAction =
   | 'center'             // Cross
   | 'försvarsrörelse';   // Defensive movement
 
+// ============================================================================
+// 🧭 PITCH ORIENTATION SYSTEM
+// ============================================================================
+
+/**
+ * Pitch orientation based on who has possession
+ * RULE: The team with possession/initiative ALWAYS attacks UPWARD (toward y=5)
+ */
+export type PitchOrientation = 'offensive' | 'defensive';
+
+/**
+ * Complete pitch orientation configuration
+ * Determines how the pitch is rendered and how actions are interpreted
+ */
+export interface PitchOrientationConfig {
+  orientation: PitchOrientation;
+  attacking_direction: 'upward' | 'downward';  // Which direction the ball carrier attacks
+  player_goal_y: 5 | 95;  // Where the player's goal is located
+  opponent_goal_y: 5 | 95;  // Where the opponent's goal is located
+  description: string;
+}
+
 /**
  * Difficulty levels for age-appropriate feedback
  */
