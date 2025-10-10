@@ -12,6 +12,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { FootballIcon, StarIcon, TrophyIcon, PlayIcon, TimeIcon, TeamIcon, CheckCircleIcon } from '../../components/common/FlatIcons';
 import PremiumTheme from '../../styles/PremiumTheme';
 import { NEW_INTELLIGENT_SCENARIOS } from '../../data/newIntelligentScenarios';
+import { multiStepScenarios } from '../../data/multiStepScenarios';
 
 const { width } = Dimensions.get('window');
 
@@ -39,27 +40,54 @@ const PlayScreen: React.FC<PlayScreenProps> = ({ navigation }) => {
       title: scenario.title,
       description: scenario.description,
       difficulty: scenario.difficulty,
-      xp: scenario.xp,
+      xp: scenario.xp || scenario.xpRewards?.baseXP || 100,
       completedBy: Math.floor(Math.random() * 40 + 40), // Mock completion rate
       ageGroup: scenario.ageGroup,
       category: getCategoryName(scenario.type),
       estimatedTime: Math.ceil(scenario.difficulty / 2) + 2, // Estimated minutes
-      isCompleted: false
+      isCompleted: false,
+      isMultiStep: !!scenario.expectedSequence // Flag for multi-step scenarios
+    };
+  };
+  
+  // Convert multi-step scenarios to display format
+  const convertMultiStepToDisplayFormat = (scenario: any) => {
+    return {
+      id: scenario.id,
+      title: `🎨 ${scenario.title}`,
+      description: scenario.description,
+      difficulty: scenario.difficulty,
+      xp: scenario.xpRewards.baseXP,
+      completedBy: Math.floor(Math.random() * 20 + 10), // Lower completion rate (nya!)
+      ageGroup: scenario.ageGroup,
+      category: 'Multi-Step Kreativ',
+      estimatedTime: scenario.expectedSequence.length * 2, // 2 min per steg
+      isCompleted: false,
+      isMultiStep: true,
+      steps: scenario.expectedSequence.length
     };
   };
 
-  // 🎯 POC: Use ONLY new intelligent scenarios
-  const allScenariosArray = Object.values(NEW_INTELLIGENT_SCENARIOS).map(convertScenarioToDisplayFormat);
+  // 🎯 Gamla intelligent scenarios
+  const oldScenariosArray = Object.values(NEW_INTELLIGENT_SCENARIOS).map(convertScenarioToDisplayFormat);
+  
+  // 🎨 Nya multi-step scenarios
+  const newMultiStepArray = multiStepScenarios.map(convertMultiStepToDisplayFormat);
+  
+  // 🚀 Kombinera alla scenarios
+  const allScenariosArray = [...oldScenariosArray, ...newMultiStepArray];
   
   const scenarios = {
     all: allScenariosArray,
     beginners: allScenariosArray.filter(s => s.ageGroup === '7-9' || s.ageGroup === 'U9'),
     intermediate: allScenariosArray.filter(s => s.ageGroup === '10-12' || s.ageGroup === 'U13'),
-    advanced: allScenariosArray.filter(s => s.ageGroup === '13-16' || s.ageGroup === 'U15' || s.ageGroup === 'U17')
+    advanced: allScenariosArray.filter(s => s.ageGroup === '13-16' || s.ageGroup === 'U15' || s.ageGroup === 'U17'),
+    multiStep: newMultiStepArray // Ny kategori!
   };
 
   const categories = [
     { id: 'all', title: 'Alla Scenarios', IconComponent: FootballIcon },
+    { id: 'multiStep', title: '🎨 Multi-Step Kreativ', IconComponent: StarIcon },
     { id: 'beginners', title: 'Nybörjare (7-9)', IconComponent: StarIcon },
     { id: 'intermediate', title: 'Mellan (10-12)', IconComponent: TrophyIcon },
     { id: 'advanced', title: 'Avancerad (13-16)', IconComponent: PlayIcon }
@@ -133,10 +161,16 @@ const PlayScreen: React.FC<PlayScreenProps> = ({ navigation }) => {
             <TimeIcon size={16} color={PremiumTheme.colors.text.secondary} />
             <Text style={styles.statText}>{scenario.estimatedTime} min</Text>
           </View>
-          <View style={styles.statItem}>
-            <TeamIcon size={16} color={PremiumTheme.colors.text.secondary} />
-            <Text style={styles.statText}>{scenario.completedBy}% klarade</Text>
-          </View>
+          {scenario.isMultiStep && scenario.steps ? (
+            <View style={styles.statItem}>
+              <Text style={styles.multiStepBadge}>🎨 {scenario.steps} steg</Text>
+            </View>
+          ) : (
+            <View style={styles.statItem}>
+              <TeamIcon size={16} color={PremiumTheme.colors.text.secondary} />
+              <Text style={styles.statText}>{scenario.completedBy}% klarade</Text>
+            </View>
+          )}
         </View>
         
         <View style={styles.playButton}>
@@ -369,6 +403,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: PremiumTheme.colors.text.secondary,
     marginLeft: 4,
+  },
+  multiStepBadge: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: PremiumTheme.colors.gold.bright,
+    backgroundColor: 'rgba(255, 215, 0, 0.15)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   playButton: {
     // Play button styles are handled by the icon
