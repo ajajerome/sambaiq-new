@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, SafeAreaView } from 'react-native';
+import PremiumTheme from '../../styles/PremiumTheme';
 
 const ProfileScreen: React.FC = () => {
   return (
@@ -15,7 +16,7 @@ const ProfileScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: PremiumTheme.background,
   },
   content: {
     flex: 1,
@@ -25,12 +26,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#2C3E50',
+    color: PremiumTheme.colors.text.primary,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    color: '#7F8C8D',
+    color: PremiumTheme.colors.text.secondary,
   },
 });
 
