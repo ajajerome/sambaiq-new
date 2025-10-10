@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { View, StyleSheet, PanResponder, Dimensions, Text } from 'react-native';
+import { View, StyleSheet, PanResponder, Dimensions, Text, Vibration } from 'react-native';
 import Svg, { Path, Circle, Line } from 'react-native-svg';
 
 const { width, height } = Dimensions.get('window');
@@ -59,6 +59,9 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
       if (disabled || !isDrawing) return;
       
       setIsDrawing(false);
+      
+      // ⚡ Haptic feedback on drawing complete
+      Vibration.vibrate(30);  // Short vibration (30ms)
       
       // Analyze the drawn path to determine type
       const drawingType = analyzeDrawing(pathRef.current, startPoint);
