@@ -1047,9 +1047,9 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
           question={scenario.question.text}
           context={scenario.question.context}
           options={scenario.question.options.map((opt, index) => ({
-            id: `option_${index}`,
+            id: opt.id || `option_${index}`,  // Use existing ID or generate one
             text: opt.text,
-            isCorrect: opt.correct,
+            isCorrect: opt.correct ?? opt.isCorrect,  // Support both 'correct' and 'isCorrect'
             explanation: opt.explanation
           }))}
           onCorrectAnswer={handleQuestionCorrect}
