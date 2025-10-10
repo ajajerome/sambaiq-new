@@ -268,8 +268,8 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     // ⚽ Start ball animation + validation in parallel
     console.log('🎯 Running ValidationAI + Ball Animation...');
     
-    // Start ball animation (don't await, let it run in parallel)
-    const ballAnimPromise = animateBall(endPoint);
+    // Start ball animation ALONG PATH (don't await, let it run in parallel)
+    const ballAnimPromise = animateBall(pathPoints);  // ⚽ FOLLOWS DRAWN PATH!
     
     // Get player context for progression
     const playerContext = await getPlayerContext();
