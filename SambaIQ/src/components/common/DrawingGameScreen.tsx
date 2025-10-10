@@ -72,6 +72,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     x: scenario.setup.ballPosition.x,
     y: scenario.setup.ballPosition.y
   })).current;
+  const ballRotation = useRef(new Animated.Value(0)).current;
   
   // Hämta användarprofil
   useEffect(() => {
@@ -593,11 +594,12 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     setValidationResult(null); // 🎯 Clear ValidationAI result
     setIsAnimatingBall(false); // ⚽ Stop ball animation
     
-    // Reset ball position
+    // Reset ball position and rotation
     ballAnimPosition.setValue({
       x: scenario.setup.ballPosition.x,
       y: scenario.setup.ballPosition.y
     });
+    ballRotation.setValue(0);
   };
 
   const nextScenario = () => {
