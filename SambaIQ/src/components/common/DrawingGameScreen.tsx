@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Rect, Circle, Line, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
+import ConfettiCannon from 'react-native-confetti-cannon';
 import DrawingCanvas from './DrawingCanvas';
 import QuestionScreen from './QuestionScreen';
 import Player from '../football/Player';
@@ -82,6 +83,9 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     scenario.type === 'theory_practice' ? 0 : 1  // Start hidden for positioning
   );
   const [playerFinalPosition, setPlayerFinalPosition] = useState(scenario.setup.playerPosition);
+  
+  // 🎉 Confetti animation ref
+  const confettiRef = useRef<any>(null);
   
   // Hämta användarprofil
   useEffect(() => {
@@ -376,6 +380,13 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     setGameState(result.valid ? 'success' : 'fail');
     if (!result.valid || result.show_optimal_path) {
       setShowSolution(true);
+    }
+    
+    // 🎉 CONFETTI for perfect/near-perfect scores!
+    if (result.valid && result.score >= 90 && confettiRef.current) {
+      setTimeout(() => {
+        confettiRef.current?.start();
+      }, 300); // Small delay for better effect
     }
     
     return result.valid;
@@ -1041,6 +1052,17 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* 🎉 CONFETTI CANNON - Fires on perfect score! */}
+      <ConfettiCannon
+        ref={confettiRef}
+        count={200}
+        origin={{x: -10, y: 0}}
+        autoStart={false}
+        fadeOut={true}
+        explosionSpeed={350}
+        fallSpeed={2500}
+      />
+      
       {/* Question Phase */}
       {gameState === 'question' && scenario.type === 'theory_practice' && scenario.question && (
         <QuestionScreen
