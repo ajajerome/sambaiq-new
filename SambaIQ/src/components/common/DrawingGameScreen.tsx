@@ -590,6 +590,14 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     setGameState(scenario.type === 'theory_practice' ? 'question' : 'drawing');
     setShowSolution(false);
     setSmartResult(null); // 🧠 Clear Smart Engine result
+    setValidationResult(null); // 🎯 Clear ValidationAI result
+    setIsAnimatingBall(false); // ⚽ Stop ball animation
+    
+    // Reset ball position
+    ballAnimPosition.setValue({
+      x: scenario.setup.ballPosition.x,
+      y: scenario.setup.ballPosition.y
+    });
   };
 
   const nextScenario = () => {
