@@ -49,17 +49,24 @@ interface DrawingGameScreenProps {
 
 // Helper: Convert multi-step scenario to legacy format for rendering
 const createLegacyScenarioFromMultiStep = (multiScenario: any): any => {
-  // Extract player position from pitchContext
-  const userPlayerConfig = multiScenario.pitchContext.playerConfiguration.userPlayer;
-  const userPlayerZone = userPlayerConfig.zone;
+  console.log('🎨 Converting multi-step to legacy:', multiScenario.id);
+  
+  // Extract player position from pitchContext with safe fallbacks
+  const userPlayerConfig = multiScenario.pitchContext?.playerConfiguration?.userPlayer;
+  const userPlayerZone = userPlayerConfig?.zone || 'B4'; // Default zone
   const userPlayerCoords = getZoneCoordinates(userPlayerZone);
   
   // Ensure coordinates are numbers
   const playerX = Number(userPlayerCoords.x) || 50;
   const playerY = Number(userPlayerCoords.y) || 50;
   
-  // Get teammates and opponents (with proper structure)
-  const teammates = multiScenario.pitchContext.playerConfiguration.teammates.map((t: any, index: number) => {
+  console.log('🎨 Player position:', { playerX, playerY });
+  
+  // Get teammates and opponents (with proper structure) - with safe fallbacks
+  const teammatesArray = multiScenario.pitchContext?.playerConfiguration?.teammates || [];
+  const opponentsArray = multiScenario.pitchContext?.playerConfiguration?.opponents || [];
+  
+  const teammates = teammatesArray.map((t: any, index: number) => {
     const coords = getZoneCoordinates(t.zone);
     return {
       id: `teammate_${index}`,
@@ -67,12 +74,12 @@ const createLegacyScenarioFromMultiStep = (multiScenario: any): any => {
         x: Number(coords.x) || 50,
         y: Number(coords.y) || 50
       },
-      role: t.role,
+      role: t.role || 'forward',
       hasBall: false
     };
   });
   
-  const opponents = multiScenario.pitchContext.playerConfiguration.opponents.map((o: any, index: number) => {
+  const opponents = opponentsArray.map((o: any, index: number) => {
     const coords = getZoneCoordinates(o.zone);
     return {
       id: `opponent_${index}`,
@@ -80,12 +87,15 @@ const createLegacyScenarioFromMultiStep = (multiScenario: any): any => {
         x: Number(coords.x) || 50,
         y: Number(coords.y) || 50
       },
-      role: o.role,
+      role: o.role || 'defender',
       hasBall: false
     };
   });
   
-  return {
+  console.log('🎨 Teammates:', teammates.length, teammates);
+  console.log('🎨 Opponents:', opponents.length, opponents);
+  
+  const legacyScenario = {
     id: multiScenario.id,
     title: multiScenario.title,
     description: multiScenario.description,
@@ -106,6 +116,9 @@ const createLegacyScenarioFromMultiStep = (multiScenario: any): any => {
     },
     learning_objective: multiScenario.tacticalSituation.tacticalPrinciple
   };
+  
+  console.log('🎨 Legacy scenario created:', legacyScenario);
+  return legacyScenario;
 };
 
 const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route }) => {
