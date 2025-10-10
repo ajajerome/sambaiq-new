@@ -463,12 +463,18 @@ export class QuestionGenerationService {
   
   /**
    * Extract target zone from scenario
+   * 🎯 NOW INCLUDES RADIUS for circle size validation!
    */
-  private extractTargetZone(scenario: OldScenarioType): Array<{x: number; y: number}> {
+  private extractTargetZone(scenario: OldScenarioType): Array<{x: number; y: number; radius?: number}> {
     const target = scenario.setup.targetArea;
     if (!target) return [];
     
-    return [{ x: target.x, y: target.y }];
+    // Include radius if defined (important for positioning scenarios!)
+    return [{ 
+      x: target.x, 
+      y: target.y,
+      radius: target.radius // ✅ Pass radius to ValidationAI!
+    }];
   }
   
   /**
