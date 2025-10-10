@@ -10,8 +10,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { scenarios as scenariosData } from '../../data/scenarios';
-import { INTELLIGENT_SCENARIOS } from '../../data/intelligentScenarios';
+import { NEW_INTELLIGENT_SCENARIOS } from '../../data/newIntelligentScenarios';
 
 const { width } = Dimensions.get('window');
 
@@ -48,9 +47,8 @@ const PlayScreen: React.FC<PlayScreenProps> = ({ navigation }) => {
     };
   };
 
-  // Organize scenarios by category (combining regular + intelligent scenarios)
-  const allScenariosData = { ...scenariosData, ...INTELLIGENT_SCENARIOS };
-  const allScenariosArray = Object.values(allScenariosData).map(convertScenarioToDisplayFormat);
+  // 🎯 POC: Use ONLY new intelligent scenarios
+  const allScenariosArray = Object.values(NEW_INTELLIGENT_SCENARIOS).map(convertScenarioToDisplayFormat);
   
   const scenarios = {
     all: allScenariosArray,

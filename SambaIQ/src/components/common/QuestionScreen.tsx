@@ -29,6 +29,7 @@ interface QuestionScreenProps {
     quote: string;
     tip: string;
   };
+  learningObjective?: string;  // 🎓 NEW: Förklarar VARFÖR
 }
 
 const QuestionScreen: React.FC<QuestionScreenProps> = ({
@@ -36,7 +37,8 @@ const QuestionScreen: React.FC<QuestionScreenProps> = ({
   context,
   options,
   onCorrectAnswer,
-  coaching
+  coaching,
+  learningObjective
 }) => {
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
@@ -135,6 +137,15 @@ const QuestionScreen: React.FC<QuestionScreenProps> = ({
         {showResult && isCorrect && (
           <View style={styles.resultSection}>
             <Text style={styles.successText}>🎉 Rätt svar!</Text>
+            
+            {/* 🎓 Learning Objective - Förklara VARFÖR */}
+            {learningObjective && (
+              <View style={styles.learningBox}>
+                <Text style={styles.learningTitle}>📚 Varför är detta viktigt?</Text>
+                <Text style={styles.learningText}>{learningObjective}</Text>
+              </View>
+            )}
+            
             <Text style={styles.coachingQuote}>{coaching.quote}</Text>
             <Text style={styles.nextStepText}>Nu visar vi det i praktiken! 🎮</Text>
           </View>
@@ -290,6 +301,25 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  learningBox: {
+    backgroundColor: 'rgba(52, 152, 219, 0.2)',
+    borderLeftWidth: 4,
+    borderLeftColor: '#3498db',
+    padding: 15,
+    borderRadius: 10,
+    marginVertical: 15,
+  },
+  learningTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#3498db',
+    marginBottom: 8,
+  },
+  learningText: {
+    fontSize: 15,
+    color: '#fff',
+    lineHeight: 22,
   },
 });
 

@@ -17,7 +17,7 @@ import QuestionScreen from './QuestionScreen';
 import Player from '../football/Player';
 import Ball from '../football/Ball';
 import TacticalOverlay from '../football/TacticalOverlay';
-import { allScenarios, AllScenarioType } from '../../data/scenarios';
+import { NEW_INTELLIGENT_SCENARIOS } from '../../data/newIntelligentScenarios';
 import PremiumTheme from '../../styles/PremiumTheme';
 import { getUserProfile, teamColorMap } from '../../utils/userProfile';
 import { getZoneFromCoordinates, getZoneCoordinates, getZoneName } from '../../utils/pitchZones';
@@ -43,7 +43,7 @@ interface DrawingGameScreenProps {
 
 const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route }) => {
   const { scenarioId } = route.params;
-  const scenario: AllScenarioType = allScenarios[scenarioId as keyof typeof allScenarios] || allScenarios['scenario_1'];
+  const scenario = NEW_INTELLIGENT_SCENARIOS[scenarioId as keyof typeof NEW_INTELLIGENT_SCENARIOS] || NEW_INTELLIGENT_SCENARIOS['scenario_first_goal'];
 
   // 📱 Responsive pitch dimensions (updates on screen size change)
   const pitch = useResponsivePitch();
@@ -1054,6 +1054,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
           }))}
           onCorrectAnswer={handleQuestionCorrect}
           coaching={scenario.coaching}
+          learningObjective={scenario.learning_objective}  // 🎓 Pass learning objective!
         />
       )}
 
@@ -1198,20 +1199,29 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
                   /* Original fallback */
                   <>
                     <Text style={styles.successExplanation}>
-                      {scenario.correctSolution.explanation}
+                      {scenario.correctSolution?.explanation || 'Bra jobbat!'}
                     </Text>
                     <Text style={styles.rewardText}>+{scenario.xp} XP</Text>
-                    <Text style={styles.coachingQuote}>{scenario.coaching.quote}</Text>
+                    <Text style={styles.coachingQuote}>{scenario.coaching.quote || scenario.coaching.coachingQuote}</Text>
                   </>
                 )}
                 
-                <View style={styles.actionButtons}>
-                  <TouchableOpacity style={styles.nextButton} onPress={nextScenario}>
+                {/* 🎓 Learning Objective - Visar VARFÖR efter success */}
+                {scenario.learning_objective && (
+                  <View style={styles.learningBox}>
+                    <Text style={styles.learningTitle}>📚 Vad lärde du dig?</Text>
+                    <Text style={styles.learningText}>{scenario.learning_objective}</Text>
+                  </View>
+                )}
+                
+                {/* Stacked buttons (easier to tap!) */}
+                <View style={styles.actionButtonsStacked}>
+                  <TouchableOpacity style={styles.nextButtonFull} onPress={nextScenario}>
                     <Text style={styles.nextButtonText}>Nästa Scenario</Text>
                     <Ionicons name="arrow-forward" size={18} color="#fff" />
                   </TouchableOpacity>
                   
-                  <TouchableOpacity style={styles.repeatButton} onPress={resetScenario}>
+                  <TouchableOpacity style={styles.repeatButtonFull} onPress={resetScenario}>
                     <Text style={styles.repeatButtonText}>Spela Igen</Text>
                     <Ionicons name="refresh" size={18} color="#00B04F" />
                   </TouchableOpacity>
@@ -1466,9 +1476,36 @@ const styles = StyleSheet.create({
     marginVertical: 10,
     textAlign: 'center',
   },
+  // 🎓 Learning Objective Styles
+  learningBox: {
+    backgroundColor: 'rgba(52, 152, 219, 0.15)',
+    borderLeftWidth: 4,
+    borderLeftColor: '#3498db',
+    padding: 15,
+    borderRadius: 10,
+    marginVertical: 15,
+    width: '100%',
+  },
+  learningTitle: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#3498db',
+    marginBottom: 8,
+  },
+  learningText: {
+    fontSize: 14,
+    color: PremiumTheme.text.primary,
+    lineHeight: 20,
+  },
+  // OLD: Side-by-side buttons (kept for backward compatibility)
   actionButtons: {
     flexDirection: 'row',
     gap: 15,
+  },
+  // NEW: Stacked buttons (easier to tap!)
+  actionButtonsStacked: {
+    width: '100%',
+    gap: 12,
   },
   nextButton: {
     backgroundColor: PremiumTheme.accent,
@@ -1477,6 +1514,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 25,
     paddingVertical: 14,
     borderRadius: 20,
+    shadowColor: PremiumTheme.accent,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  nextButtonFull: {
+    backgroundColor: PremiumTheme.accent,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    borderRadius: 20,
+    width: '100%',
     shadowColor: PremiumTheme.accent,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
@@ -1498,6 +1549,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 25,
     paddingVertical: 14,
     borderRadius: 20,
+  },
+  repeatButtonFull: {
+    backgroundColor: 'transparent',
+    borderWidth: 2,
+    borderColor: PremiumTheme.accent,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    borderRadius: 20,
+    width: '100%',
   },
   repeatButtonText: {
     color: PremiumTheme.accent,
