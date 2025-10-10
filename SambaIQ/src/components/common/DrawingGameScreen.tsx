@@ -14,6 +14,7 @@ import DrawingCanvas from './DrawingCanvas';
 import QuestionScreen from './QuestionScreen';
 import Player from '../football/Player';
 import Ball from '../football/Ball';
+import TacticalOverlay from '../football/TacticalOverlay';
 import { scenarios, ScenarioType } from '../../data/scenarios';
 import PremiumTheme from '../../styles/PremiumTheme';
 import { getUserProfile, teamColorMap } from '../../utils/userProfile';
@@ -820,6 +821,14 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         strokeLinecap="round"
         strokeLinejoin="round"
         opacity={0.3}
+      />
+      
+      {/* 🧠 TACTICAL OVERLAY - Visar spelläge, zoner, pressure */}
+      <TacticalOverlay
+        width={PITCH_WIDTH}
+        height={PITCH_HEIGHT}
+        gameContext={questionContext?.gameContext}
+        showZones={false}
       />
       
       {/* Players */}
