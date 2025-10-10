@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { PlayIcon, CalendarIcon, TeamIcon, StarIcon, TrophyIcon, FootballIcon } from '../../components/common/FlatIcons';
 import ProgressHeader from '../../components/common/ProgressHeader';
 import LevelUpModal from '../../components/common/LevelUpModal';
 import { UserProgress } from '../../data/progression';
@@ -75,32 +76,32 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       id: 'continue',
       title: 'Fortsätt Lära',
       subtitle: 'Nästa scenario väntar',
-      icon: 'play-circle',
-      color: '#00B04F',
+      IconComponent: PlayIcon,
+      color: PremiumTheme.colors.gold.bright,
       action: () => navigation.navigate('Play')
     },
     {
       id: 'daily',
       title: 'Dagens Utmaning',
       subtitle: dailyChallenge.title,
-      icon: 'calendar',
-      color: '#FF6B35',
+      IconComponent: CalendarIcon,
+      color: PremiumTheme.colors.gold.warm,
       action: () => navigation.navigate('Play', { type: 'daily' })
     },
     {
       id: 'friends',
       title: 'Utmana Vänner',
       subtitle: 'Se vem som är bäst',
-      icon: 'people',
-      color: '#9B59B6',
+      IconComponent: TeamIcon,
+      color: PremiumTheme.colors.gold.deep,
       action: () => navigation.navigate('Friends')
     },
     {
       id: 'test_levelup',
       title: '🎉 Test Level Up',
       subtitle: 'Se level up animation',
-      icon: 'star',
-      color: '#FFD700',
+      IconComponent: StarIcon,
+      color: PremiumTheme.colors.gold.bright,
       action: () => setShowLevelUp(true)
     }
   ];
@@ -187,13 +188,13 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               onPress={action.action}
             >
               <View style={[styles.actionIcon, { backgroundColor: action.color }]}>
-                <Ionicons name={action.icon as any} size={24} color="#fff" />
+                <action.IconComponent size={24} color="#000" />
               </View>
               <View style={styles.actionContent}>
                 <Text style={styles.actionTitle}>{action.title}</Text>
                 <Text style={styles.actionSubtitle}>{action.subtitle}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color="#999" />
+              <Ionicons name="chevron-forward" size={20} color={PremiumTheme.colors.gold.bright} />
             </TouchableOpacity>
           ))}
         </View>
@@ -345,21 +346,23 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#2C3E50',
+    color: PremiumTheme.colors.text.primary,
     marginBottom: 16,
   },
   actionCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: PremiumTheme.colors.primary.charcoal,
     padding: 16,
     borderRadius: 12,
     marginBottom: 12,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.3,
     shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.1)',
   },
   actionIcon: {
     width: 48,
@@ -375,22 +378,24 @@ const styles = StyleSheet.create({
   actionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#2C3E50',
+    color: PremiumTheme.colors.text.primary,
   },
   actionSubtitle: {
     fontSize: 14,
-    color: '#7F8C8D',
+    color: PremiumTheme.colors.text.secondary,
     marginTop: 2,
   },
   challengeCard: {
-    backgroundColor: '#fff',
+    backgroundColor: PremiumTheme.colors.primary.charcoal,
     borderRadius: 12,
     padding: 20,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.3,
     shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.1)',
   },
   challengeHeader: {
     flexDirection: 'row',
@@ -409,11 +414,11 @@ const styles = StyleSheet.create({
   challengeTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#2C3E50',
+    color: PremiumTheme.colors.text.primary,
   },
   challengeDescription: {
     fontSize: 14,
-    color: '#7F8C8D',
+    color: PremiumTheme.colors.text.secondary,
     marginTop: 4,
   },
   challengeProgress: {
@@ -424,33 +429,33 @@ const styles = StyleSheet.create({
   challengeProgressBar: {
     flex: 1,
     height: 8,
-    backgroundColor: '#ECF0F1',
+    backgroundColor: PremiumTheme.colors.primary.darkGray,
     borderRadius: 4,
     overflow: 'hidden',
     marginRight: 12,
   },
   challengeProgressFill: {
     height: '100%',
-    backgroundColor: '#00B04F',
+    backgroundColor: PremiumTheme.colors.gold.bright,
   },
   challengeProgressText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#2C3E50',
+    color: PremiumTheme.colors.text.primary,
   },
   challengeReward: {
-    backgroundColor: '#E8F5E8',
+    backgroundColor: 'rgba(255, 215, 0, 0.15)',
     padding: 8,
     borderRadius: 6,
   },
   challengeRewardText: {
     fontSize: 12,
-    color: '#00B04F',
+    color: PremiumTheme.colors.gold.bright,
     fontWeight: '600',
     textAlign: 'center',
   },
   achievementCard: {
-    backgroundColor: '#fff',
+    backgroundColor: PremiumTheme.colors.primary.charcoal,
     width: 120,
     padding: 16,
     borderRadius: 12,
@@ -459,8 +464,10 @@ const styles = StyleSheet.create({
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.3,
     shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.1)',
   },
   achievementIcon: {
     fontSize: 32,
@@ -469,25 +476,27 @@ const styles = StyleSheet.create({
   achievementName: {
     fontSize: 12,
     fontWeight: 'bold',
-    color: '#2C3E50',
+    color: PremiumTheme.colors.text.primary,
     textAlign: 'center',
     marginBottom: 4,
   },
   achievementDescription: {
     fontSize: 10,
-    color: '#7F8C8D',
+    color: PremiumTheme.colors.text.secondary,
     textAlign: 'center',
   },
   quoteCard: {
-    backgroundColor: '#fff',
+    backgroundColor: PremiumTheme.colors.primary.charcoal,
     padding: 20,
     borderRadius: 12,
     alignItems: 'center',
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.3,
     shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.1)',
   },
   quoteIcon: {
     fontSize: 32,
@@ -496,14 +505,14 @@ const styles = StyleSheet.create({
   quote: {
     fontSize: 16,
     fontStyle: 'italic',
-    color: '#2C3E50',
+    color: PremiumTheme.colors.text.primary,
     textAlign: 'center',
     lineHeight: 24,
     marginBottom: 12,
   },
   quoteAuthor: {
     fontSize: 14,
-    color: '#7F8C8D',
+    color: PremiumTheme.colors.gold.bright,
     fontWeight: '600',
   },
 });

@@ -18,6 +18,7 @@ import QuestionScreen from './QuestionScreen';
 import Player from '../football/Player';
 import Ball from '../football/Ball';
 import TacticalOverlay from '../football/TacticalOverlay';
+import PremiumPitch from '../football/PremiumPitch';
 import { NEW_INTELLIGENT_SCENARIOS } from '../../data/newIntelligentScenarios';
 import PremiumTheme from '../../styles/PremiumTheme';
 import { getUserProfile, teamColorMap } from '../../utils/userProfile';
@@ -761,131 +762,10 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   };
 
   const renderFootballPitch = () => (
-    <Svg 
-      width={PITCH_WIDTH} 
-      height={PITCH_HEIGHT}
-      style={{ position: 'absolute', top: 0, left: 0 }}
-    >
+    <PremiumPitch width={PITCH_WIDTH} height={PITCH_HEIGHT}>
       {/* ============================================ */}
-      {/* GRADIENTS & BACKGROUND                       */}
+      {/* PREMIUM BLACK & GOLD PITCH (from PremiumPitch.tsx) */}
       {/* ============================================ */}
-      <Defs>
-        <LinearGradient id="grassGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-          <Stop offset="0%" stopColor="#2D7A3E" stopOpacity="1" />
-          <Stop offset="50%" stopColor="#239B3E" stopOpacity="1" />
-          <Stop offset="100%" stopColor="#2D7A3E" stopOpacity="1" />
-        </LinearGradient>
-      </Defs>
-      
-      {/* Grass background */}
-      <Rect
-        x={0}
-        y={0}
-        width={PITCH_WIDTH}
-        height={PITCH_HEIGHT}
-        fill="url(#grassGradient)"
-      />
-      
-      {/* Grass stripes */}
-      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-        <Rect
-          key={`stripe-${i}`}
-          x={0}
-          y={PITCH_HEIGHT * (i / 7)}
-          width={PITCH_WIDTH}
-          height={PITCH_HEIGHT / 7}
-          fill={i % 2 === 0 ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.03)'}
-        />
-      ))}
-      
-      {/* ============================================ */}
-      {/* PITCH MARKINGS                               */}
-      {/* ============================================ */}
-      
-      {/* Outer boundary */}
-      <Rect
-        x={PITCH_WIDTH * 0.05}
-        y={PITCH_HEIGHT * 0.07}
-        width={PITCH_WIDTH * 0.9}
-        height={PITCH_HEIGHT * 0.86}
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.9)"
-        strokeWidth={3}
-      />
-      
-      {/* Center line */}
-      <Line
-        x1={PITCH_WIDTH * 0.05}
-        y1={PITCH_HEIGHT * 0.5}
-        x2={PITCH_WIDTH * 0.95}
-        y2={PITCH_HEIGHT * 0.5}
-        stroke="rgba(255, 255, 255, 0.9)"
-        strokeWidth={2}
-      />
-      
-      {/* Center circle */}
-      <Circle
-        cx={PITCH_WIDTH * 0.5}
-        cy={PITCH_HEIGHT * 0.5}
-        r={PITCH_WIDTH * 0.12}
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.9)"
-        strokeWidth={2}
-      />
-      
-      {/* Center spot */}
-      <Circle
-        cx={PITCH_WIDTH * 0.5}
-        cy={PITCH_HEIGHT * 0.5}
-        r={3}
-        fill="rgba(255, 255, 255, 0.9)"
-      />
-      
-      {/* Penalty areas */}
-      <Rect
-        x={PITCH_WIDTH * 0.3}
-        y={PITCH_HEIGHT * 0.07}
-        width={PITCH_WIDTH * 0.4}
-        height={PITCH_HEIGHT * 0.15}
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.9)"
-        strokeWidth={2}
-      />
-      <Rect
-        x={PITCH_WIDTH * 0.3}
-        y={PITCH_HEIGHT * 0.78}
-        width={PITCH_WIDTH * 0.4}
-        height={PITCH_HEIGHT * 0.15}
-        fill="none"
-        stroke="rgba(255, 255, 255, 0.9)"
-        strokeWidth={2}
-      />
-      
-      {/* ============================================ */}
-      {/* GOALS                                        */}
-      {/* ============================================ */}
-      
-      {/* Top goal */}
-      <Rect
-        x={PITCH_WIDTH * 0.35}
-        y={PITCH_HEIGHT * 0.03}
-        width={PITCH_WIDTH * 0.30}
-        height={PITCH_HEIGHT * 0.04}
-        fill="rgba(255, 255, 255, 0.15)"
-        stroke="rgba(255, 255, 255, 0.6)"
-        strokeWidth={3}
-      />
-      
-      {/* Bottom goal */}
-      <Rect
-        x={PITCH_WIDTH * 0.35}
-        y={PITCH_HEIGHT * 0.93}
-        width={PITCH_WIDTH * 0.30}
-        height={PITCH_HEIGHT * 0.04}
-        fill="rgba(255, 255, 255, 0.15)"
-        stroke="rgba(255, 255, 255, 0.6)"
-        strokeWidth={3}
-      />
       
       {/* ============================================ */}
       {/* ATTACK DIRECTION INDICATOR                   */}
@@ -1055,7 +935,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       ))}
       
       {/* Target area REMOVED from solution too - player must learn by feedback */}
-    </Svg>
+    </PremiumPitch>
   );
 
   const getInstructionText = () => {

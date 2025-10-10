@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
+import { FootballIcon, StarIcon, TrophyIcon, PlayIcon } from '../../components/common/FlatIcons';
+import PremiumTheme from '../../styles/PremiumTheme';
 import { NEW_INTELLIGENT_SCENARIOS } from '../../data/newIntelligentScenarios';
 
 const { width } = Dimensions.get('window');
@@ -65,9 +67,9 @@ const PlayScreen: React.FC<PlayScreenProps> = ({ navigation }) => {
   ];
 
   const getDifficultyColor = (difficulty: number) => {
-    if (difficulty <= 2) return '#00B04F'; // Grön för lätt
-    if (difficulty <= 3) return '#FF9500'; // Orange för medel  
-    return '#FF3B30'; // Röd för svår
+    if (difficulty <= 2) return PremiumTheme.colors.gold.bright; // Gold för lätt
+    if (difficulty <= 3) return PremiumTheme.colors.gold.warm; // Orange-gold för medel  
+    return PremiumTheme.colors.warning; // Orange för svår
   };
 
   const getDifficultyText = (difficulty: number) => {
@@ -214,7 +216,7 @@ const PlayScreen: React.FC<PlayScreenProps> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: PremiumTheme.background,
   },
   header: {
     paddingTop: 20,
@@ -233,10 +235,10 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   categoryContainer: {
-    backgroundColor: '#fff',
+    backgroundColor: PremiumTheme.colors.primary.charcoal,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#E1E8ED',
+    borderBottomColor: 'rgba(255, 215, 0, 0.1)',
   },
   categoryScrollContent: {
     paddingHorizontal: 20,
@@ -248,19 +250,19 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 20,
     marginRight: 12,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: PremiumTheme.colors.primary.darkGray,
   },
   activeCategoryTab: {
-    backgroundColor: '#00B04F',
+    backgroundColor: PremiumTheme.colors.gold.bright,
   },
   categoryTabText: {
     marginLeft: 8,
     fontSize: 14,
     fontWeight: '600',
-    color: '#666',
+    color: PremiumTheme.colors.text.secondary,
   },
   activeCategoryTabText: {
-    color: '#fff',
+    color: '#000',
   },
   scenariosList: {
     flex: 1,
@@ -269,20 +271,22 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   scenarioCard: {
-    backgroundColor: '#fff',
+    backgroundColor: PremiumTheme.colors.primary.charcoal,
     borderRadius: 12,
     padding: 20,
     marginBottom: 16,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.3,
     shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.1)',
   },
   completedCard: {
-    backgroundColor: '#F8F9FA',
+    backgroundColor: PremiumTheme.colors.primary.darkGray,
     borderWidth: 1,
-    borderColor: '#00B04F',
+    borderColor: PremiumTheme.colors.gold.bright,
   },
   cardHeader: {
     marginBottom: 12,
@@ -296,11 +300,11 @@ const styles = StyleSheet.create({
   scenarioTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#2C3E50',
+    color: PremiumTheme.colors.text.primary,
     flex: 1,
   },
   completedText: {
-    color: '#7F8C8D',
+    color: PremiumTheme.colors.text.secondary,
   },
   newBadge: {
     backgroundColor: '#FF3B30',
@@ -341,11 +345,11 @@ const styles = StyleSheet.create({
   },
   categoryText: {
     fontSize: 12,
-    color: '#7F8C8D',
+    color: PremiumTheme.colors.text.secondary,
   },
   scenarioDescription: {
     fontSize: 14,
-    color: '#7F8C8D',
+    color: PremiumTheme.colors.text.secondary,
     lineHeight: 20,
     marginBottom: 16,
   },
@@ -365,7 +369,7 @@ const styles = StyleSheet.create({
   },
   statText: {
     fontSize: 12,
-    color: '#666',
+    color: PremiumTheme.colors.text.secondary,
     marginLeft: 4,
   },
   playButton: {
@@ -374,15 +378,17 @@ const styles = StyleSheet.create({
   motivationFooter: {
     alignItems: 'center',
     padding: 30,
-    backgroundColor: '#fff',
+    backgroundColor: PremiumTheme.colors.primary.charcoal,
     marginTop: 20,
     marginHorizontal: 20,
     borderRadius: 12,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.3,
     shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 215, 0, 0.1)',
   },
   motivationIcon: {
     fontSize: 32,
@@ -391,14 +397,14 @@ const styles = StyleSheet.create({
   motivationText: {
     fontSize: 16,
     fontStyle: 'italic',
-    color: '#2C3E50',
+    color: PremiumTheme.colors.text.primary,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 8,
   },
   motivationAuthor: {
     fontSize: 14,
-    color: '#7F8C8D',
+    color: PremiumTheme.colors.gold.bright,
     fontWeight: '600',
   },
 });
