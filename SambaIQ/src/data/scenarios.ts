@@ -63,7 +63,7 @@ export const scenarios = {
   'scenario_3': {
     id: 'scenario_3',
     title: 'Smart Försvar',
-    description: 'Motståndaren anfaller med bollen. Du är back. Var ska du positionera dig?',
+    description: 'Motståndaren anfaller mot vårt mål. Du är back. Var ska du positionera dig?',
     ageGroup: '10-12',
     difficulty: 3,
     xp: 100,
@@ -93,23 +93,23 @@ export const scenarios = {
       ]
     },
     setup: {
-      playerPosition: { x: 30, y: 70 },  // Defender near own goal (bottom)
-      ballPosition: { x: 15, y: 55 },    // Attacker coming from above
-      goalkeeperPosition: { x: 50, y: 95 },  // Own goal (bottom)
-      targetArea: { x: 35, y: 80, radius: 12 }, // Optimal defensive position (between attacker and goal)
+      playerPosition: { x: 30, y: 30 },  // ✅ FIXED: Defender in defensive third (attacking upward to y=5)
+      ballPosition: { x: 15, y: 45 },    // ✅ FIXED: Attacker coming from below (our side)
+      goalkeeperPosition: { x: 50, y: 5 },  // ✅ FIXED: Our goal at top (y=5) - CONSISTENT!
+      targetArea: { x: 23, y: 20, radius: 12 }, // ✅ FIXED: Optimal defensive position (between attacker and goal at top)
       teammates: [],
       opponents: [
-        { id: 'attacker1', position: { x: 15, y: 55 }, hasBall: true }  // Attacking from above
+        { id: 'attacker1', position: { x: 15, y: 45 }, hasBall: true }  // ✅ FIXED: Attacking from below toward our goal (y=5)
       ],
       markings: [
-        { type: 'zone', x: 35, y: 80, width: 20, height: 15, color: '#FFD700' },
-        { type: 'arrow', x: 30, y: 70, direction: 180, color: '#00B04F' }  // Arrow pointing down (toward goal)
+        { type: 'zone', x: 23, y: 20, width: 20, height: 15, color: '#FFD700' },
+        { type: 'arrow', x: 30, y: 30, direction: 0, color: '#00B04F' }  // ✅ FIXED: Arrow pointing up (toward goal at y=5)
       ]
     },
     correctSolution: {
       action: 'position',
-      targetX: 35,
-      targetY: 80,
+      targetX: 23,
+      targetY: 20,  // ✅ FIXED: Between attacker (y=45) and goal (y=5)
       explanation: 'Perfekt defensiv positionering! Du täcker vägen till mål och tvingar anfallaren att välja sämre alternativ. Det här är proaktivt försvarsspel!'
     },
     coaching: {
@@ -227,7 +227,7 @@ export const scenarios = {
   'scenario_7': {
     id: 'scenario_7',
     title: 'Pressing & Täckning',
-    description: 'Motståndaren har bollen. Du är mittfältare. Var ska du positionera dig för att täcka passningar?',
+    description: 'Motståndaren har bollen på vår planhalva. Du är mittfältare. Var ska du positionera dig för att täcka passningar?',
     ageGroup: '13-16',
     difficulty: 7,
     xp: 200,
@@ -257,27 +257,27 @@ export const scenarios = {
       ]
     },
     setup: {
-      playerPosition: { x: 45, y: 45 },  // Midfielder pressing high
-      ballPosition: { x: 35, y: 55 },    // Opponent has ball in midfield
-      goalkeeperPosition: { x: 50, y: 95 }, // Own goal (bottom) - defending
-      targetArea: { x: 48, y: 40, radius: 10 }, // Optimal pressing position (between ball and dangerous pass)
+      playerPosition: { x: 45, y: 45 },  // ✅ FIXED: Midfielder in midfield (attacking upward to y=5)
+      ballPosition: { x: 35, y: 55 },    // ✅ FIXED: Opponent has ball on OUR half (below us)
+      goalkeeperPosition: { x: 50, y: 5 }, // ✅ FIXED: Our goal at top (y=5) - CONSISTENT!
+      targetArea: { x: 42, y: 40, radius: 10 }, // ✅ FIXED: Optimal pressing position (between ball and dangerous pass toward our goal)
       teammates: [
-        { id: 'forward1', name: 'Anfallare', position: { x: 40, y: 60 }, isFree: false },
-        { id: 'midfielder1', name: 'Mittfältare', position: { x: 55, y: 50 }, isFree: false }
+        { id: 'forward1', name: 'Anfallare', position: { x: 40, y: 60 }, isFree: false },  // ✅ FIXED: Forwards pressing from below
+        { id: 'midfielder1', name: 'Mittfältare', position: { x: 55, y: 50 }, isFree: false }  // Central midfielder
       ],
       opponents: [
-        { id: 'attacker1', position: { x: 35, y: 55 }, hasBall: true }, // Has ball in midfield
-        { id: 'attacker2', position: { x: 55, y: 30 }, isFree: true },   // Dangerous receiver near top goal
-        { id: 'attacker3', position: { x: 25, y: 35 }, isFree: false }
+        { id: 'attacker1', position: { x: 35, y: 55 }, hasBall: true }, // ✅ FIXED: Has ball on OUR half (below us)
+        { id: 'attacker2', position: { x: 55, y: 30 }, isFree: true },   // ✅ FIXED: Dangerous receiver closer to OUR goal (y=5)
+        { id: 'attacker3', position: { x: 25, y: 35 }, isFree: false }  // ✅ FIXED: Another attacker dangerous position
       ],
       markings: [
-        { type: 'zone', x: 48, y: 40, width: 15, height: 12, color: '#FF6B35' },
+        { type: 'zone', x: 42, y: 40, width: 15, height: 12, color: '#FF6B35' },  // ✅ FIXED: Zone between ball and dangerous pass
       ]
     },
     correctSolution: {
       action: 'position',
-      targetX: 48,
-      targetY: 40,
+      targetX: 42,
+      targetY: 40,  // ✅ FIXED: Position between ball (y=55) and dangerous attacker (y=30) near our goal (y=5)
       explanation: 'Perfekt pressposition! Du täcker passningen till den farligaste anfallaren samtidigt som du är nära bollinnehavaren. Det här är smart kollektivt försvarsspel - du tvingar motståndaren till dåliga val!'
     },
     coaching: {

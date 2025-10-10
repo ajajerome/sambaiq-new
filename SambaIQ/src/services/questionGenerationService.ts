@@ -5,6 +5,15 @@
  * Links questions to validation through QuestionContext.
  * 
  * NOW: Can use AI (GPT-4) or Templates based on mode
+ * 
+ * ⚽ IMPORTANT RULE - PITCH ORIENTATION:
+ * ALL scenarios MUST have player attacking UPWARD (toward y=0-10)
+ * - Our goal: y=5 (top of screen)
+ * - Opponent goal: y=95 (bottom of screen)
+ * - Players move: FROM bottom TO top
+ * - Opponents attacking: FROM top TO bottom
+ * 
+ * This ensures consistent drawing validation and user experience!
  */
 
 import {
@@ -278,6 +287,50 @@ export class QuestionGenerationService {
     };
     
     return context;
+  }
+  
+  /**
+   * ⚽ VALIDATE PITCH ORIENTATION
+   * 
+   * Ensures ALL scenarios follow the rule:
+   * - Our goal at y=5 (top)
+   * - Player attacking upward
+   * - Consistent drawing validation
+   */
+  private validateScenarioOrientation(scenario: OldScenarioType): void {
+    const goalY = scenario.setup.goalkeeperPosition?.y;
+    
+    if (!goalY) {
+      console.warn(`⚠️ Scenario ${scenario.id}: No goalkeeper position defined`);
+      return;
+    }
+    
+    // Check if goal is at top (y=5) - CORRECT orientation
+    if (goalY >= 0 && goalY <= 10) {
+      console.log(`✅ Scenario ${scenario.id}: Correct orientation (goal at y=${goalY})`);
+      return;
+    }
+    
+    // Check if goal is at bottom (y=95) - WRONG orientation!
+    if (goalY >= 90 && goalY <= 100) {
+      console.error(`❌ SCENARIO ORIENTATION ERROR!`);
+      console.error(`   Scenario: ${scenario.id} - "${scenario.title}"`);
+      console.error(`   Goal at: y=${goalY} (bottom) - SHOULD BE y=5 (top)!`);
+      console.error(`   FIX: Update scenario in scenarios.ts to have goalkeeperPosition: { y: 5 }`);
+      console.error(`   Players must ALWAYS attack UPWARD toward y=5!`);
+      
+      throw new Error(
+        `Scenario ${scenario.id} has WRONG pitch orientation! ` +
+        `Goal must be at y=5 (top), not y=${goalY} (bottom). ` +
+        `Fix in scenarios.ts`
+      );
+    }
+    
+    // Middle of pitch - ambiguous
+    console.warn(
+      `⚠️ Scenario ${scenario.id}: Goalkeeper at y=${goalY} (middle?) - ` +
+      `Should be at y=5 (top) for consistency`
+    );
   }
   
   /**
