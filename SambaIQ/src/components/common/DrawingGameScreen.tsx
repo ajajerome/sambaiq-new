@@ -47,91 +47,169 @@ interface DrawingGameScreenProps {
   };
 }
 
-// Helper: Convert multi-step scenario to legacy format for rendering
-const createLegacyScenarioFromMultiStep = (multiScenario: any): any => {
-  console.log('🎨 Converting multi-step to legacy:', multiScenario.id);
-  
-  // Extract player position from pitchContext with safe fallbacks
-  const userPlayerConfig = multiScenario.pitchContext?.playerConfiguration?.userPlayer;
-  const userPlayerZone = userPlayerConfig?.zone || 'B4'; // Default zone
-  const userPlayerCoords = getZoneCoordinates(userPlayerZone);
-  
-  // Ensure coordinates are numbers
-  const playerX = Number(userPlayerCoords.x) || 50;
-  const playerY = Number(userPlayerCoords.y) || 50;
-  
-  console.log('🎨 Player position:', { playerX, playerY });
-  
-  // Get teammates and opponents (with proper structure) - with safe fallbacks
-  const teammatesArray = multiScenario.pitchContext?.playerConfiguration?.teammates || [];
-  const opponentsArray = multiScenario.pitchContext?.playerConfiguration?.opponents || [];
-  
-  const teammates = teammatesArray.map((t: any, index: number) => {
-    const coords = getZoneCoordinates(t.zone);
-    return {
-      id: `teammate_${index}`,
-      position: {
-        x: Number(coords.x) || 50,
-        y: Number(coords.y) || 50
-      },
-      role: t.role || 'forward',
-      hasBall: false
-    };
-  });
-  
-  const opponents = opponentsArray.map((o: any, index: number) => {
-    const coords = getZoneCoordinates(o.zone);
-    return {
-      id: `opponent_${index}`,
-      position: {
-        x: Number(coords.x) || 50,
-        y: Number(coords.y) || 50
-      },
-      role: o.role || 'defender',
-      hasBall: false
-    };
-  });
-  
-  console.log('🎨 Teammates:', teammates.length, teammates);
-  console.log('🎨 Opponents:', opponents.length, opponents);
-  
-  const legacyScenario = {
-    id: multiScenario.id,
-    title: multiScenario.title,
-    description: multiScenario.description,
-    type: 'passing', // Default type for multi-step
-    difficulty: multiScenario.difficulty,
-    xp: multiScenario.xpRewards.baseXP,
-    ageGroup: multiScenario.ageGroup,
-    setup: {
-      playerPosition: { x: playerX, y: playerY },
-      ballPosition: { x: playerX, y: playerY },
-      teammates,
-      opponents,
-      targetArea: { x: 50, y: 70, radius: 15 } // Dummy target
-    },
-    coaching: {
-      positive: multiScenario.feedbackSystem.coachingQuotes.success[0]?.text || 'Bra jobbat!',
-      constructive: multiScenario.feedbackSystem.coachingQuotes.incorrect[0]?.text || 'Försök igen!'
-    },
-    learning_objective: multiScenario.tacticalSituation.tacticalPrinciple
+// ============================================================================
+// SCENARIO NORMALIZATION - Ensures all scenarios have valid structure
+// ============================================================================
+
+interface NormalizedScenario {
+  id: string;
+  title: string;
+  description: string;
+  type: string;
+  difficulty: number;
+  xp: number;
+  ageGroup: string;
+  setup: {
+    playerPosition: { x: number; y: number };
+    ballPosition: { x: number; y: number };
+    teammates: Array<{
+      id: string;
+      position: { x: number; y: number };
+      role: string;
+      hasBall: boolean;
+    }>;
+    opponents: Array<{
+      id: string;
+      position: { x: number; y: number };
+      role: string;
+      hasBall: boolean;
+    }>;
+    targetArea: { x: number; y: number; radius: number };
   };
-  
-  console.log('🎨 Legacy scenario created:', legacyScenario);
-  return legacyScenario;
+  coaching: {
+    positive: string;
+    constructive: string;
+  };
+  learning_objective: string;
+}
+
+/**
+ * Normalizes any scenario (multi-step or legacy) to a consistent structure
+ * This is the single source of truth for scenario structure
+ */
+const normalizeScenario = (rawScenario: any, isMultiStep: boolean = false): NormalizedScenario => {
+  if (isMultiStep) {
+    // Extract data from multi-step scenario
+    const userPlayerZone = rawScenario.pitchContext?.playerConfiguration?.userPlayer?.zone || 'B4';
+    const userPlayerCoords = getZoneCoordinates(userPlayerZone);
+    const playerX = Number(userPlayerCoords.x) || 50;
+    const playerY = Number(userPlayerCoords.y) || 50;
+    
+    const teammatesArray = rawScenario.pitchContext?.playerConfiguration?.teammates || [];
+    const teammates = teammatesArray.map((t: any, index: number) => {
+      const coords = getZoneCoordinates(t.zone || 'C4');
+      return {
+        id: `teammate_${index}`,
+        position: {
+          x: Number(coords.x) || 50,
+          y: Number(coords.y) || 50
+        },
+        role: t.role || 'midfielder',
+        hasBall: false
+      };
+    });
+    
+    const opponentsArray = rawScenario.pitchContext?.playerConfiguration?.opponents || [];
+    const opponents = opponentsArray.map((o: any, index: number) => {
+      const coords = getZoneCoordinates(o.zone || 'C4');
+      return {
+        id: `opponent_${index}`,
+        position: {
+          x: Number(coords.x) || 50,
+          y: Number(coords.y) || 50
+        },
+        role: o.role || 'defender',
+        hasBall: false
+      };
+    });
+    
+    return {
+      id: rawScenario.id,
+      title: rawScenario.title,
+      description: rawScenario.description,
+      type: 'multi_step',
+      difficulty: rawScenario.difficulty || 3,
+      xp: rawScenario.xpRewards?.baseXP || 50,
+      ageGroup: rawScenario.ageGroup || '7-9',
+      setup: {
+        playerPosition: { x: playerX, y: playerY },
+        ballPosition: { x: playerX, y: playerY },
+        teammates,
+        opponents,
+        targetArea: { x: 50, y: 70, radius: 15 }
+      },
+      coaching: {
+        positive: rawScenario.feedbackSystem?.coachingQuotes?.success?.[0]?.text || 'Bra jobbat!',
+        constructive: rawScenario.feedbackSystem?.coachingQuotes?.incorrect?.[0]?.text || 'Försök igen!'
+      },
+      learning_objective: rawScenario.tacticalSituation?.tacticalPrinciple || 'Taktisk förståelse'
+    };
+  } else {
+    // Normalize legacy scenario
+    const setup = rawScenario.setup || {};
+    return {
+      id: rawScenario.id,
+      title: rawScenario.title,
+      description: rawScenario.description,
+      type: rawScenario.type || 'passing',
+      difficulty: rawScenario.difficulty || 3,
+      xp: rawScenario.xp || 50,
+      ageGroup: rawScenario.ageGroup || '7-9',
+      setup: {
+        playerPosition: {
+          x: Number(setup.playerPosition?.x) || 50,
+          y: Number(setup.playerPosition?.y) || 50
+        },
+        ballPosition: {
+          x: Number(setup.ballPosition?.x) || 50,
+          y: Number(setup.ballPosition?.y) || 50
+        },
+        teammates: (setup.teammates || []).map((t: any, index: number) => ({
+          id: t.id || `teammate_${index}`,
+          position: {
+            x: Number(t.position?.x) || 50,
+            y: Number(t.position?.y) || 50
+          },
+          role: t.role || 'midfielder',
+          hasBall: t.hasBall || false
+        })),
+        opponents: (setup.opponents || []).map((o: any, index: number) => ({
+          id: o.id || `opponent_${index}`,
+          position: {
+            x: Number(o.position?.x) || 50,
+            y: Number(o.position?.y) || 50
+          },
+          role: o.role || 'defender',
+          hasBall: o.hasBall || false
+        })),
+        targetArea: {
+          x: Number(setup.targetArea?.x) || 50,
+          y: Number(setup.targetArea?.y) || 70,
+          radius: Number(setup.targetArea?.radius) || 15
+        }
+      },
+      coaching: {
+        positive: rawScenario.coaching?.positive || 'Bra jobbat!',
+        constructive: rawScenario.coaching?.constructive || 'Försök igen!'
+      },
+      learning_objective: rawScenario.learning_objective || 'Taktisk förståelse'
+    };
+  }
 };
 
 const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route }) => {
   const { scenarioId } = route.params;
   
-  // 🎨 Check if this is a multi-step scenario first
-  const multiScenarioCheck = getMultiStepScenario(scenarioId);
-  const isMultiStepScenario = !!multiScenarioCheck;
+  // Load and normalize scenario - single source of truth
+  const multiScenarioRaw = getMultiStepScenario(scenarioId);
+  const isMultiStepScenario = !!multiScenarioRaw;
   
-  // Use multi-step scenario or fall back to old scenario
-  const scenario = isMultiStepScenario 
-    ? createLegacyScenarioFromMultiStep(multiScenarioCheck)
+  const rawScenario = isMultiStepScenario 
+    ? multiScenarioRaw
     : (NEW_INTELLIGENT_SCENARIOS[scenarioId as keyof typeof NEW_INTELLIGENT_SCENARIOS] || NEW_INTELLIGENT_SCENARIOS['scenario_first_goal']);
+  
+  // Normalize to consistent structure
+  const scenario: NormalizedScenario = normalizeScenario(rawScenario, isMultiStepScenario);
 
   // 📱 Responsive pitch dimensions (updates on screen size change)
   const pitch = useResponsivePitch();
@@ -163,11 +241,11 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   const [layers, setLayers] = useState<DrawingLayer[]>([]);
   const [multiStepScenario, setMultiStepScenario] = useState<any>(null);
   
-  // ⚽ Ball animation state
+  // ⚽ Ball animation state - guaranteed valid from normalizeScenario
   const [isAnimatingBall, setIsAnimatingBall] = useState(false);
   const ballAnimPosition = useRef(new Animated.ValueXY({
-    x: scenario.setup?.ballPosition?.x || 50,
-    y: scenario.setup?.ballPosition?.y || 50
+    x: scenario.setup.ballPosition.x,
+    y: scenario.setup.ballPosition.y
   })).current;
   const ballRotation = useRef(new Animated.Value(0)).current;
   
@@ -176,8 +254,8 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     scenario.type === 'theory_practice' ? 0 : 1  // Start hidden for positioning
   );
   const [playerFinalPosition, setPlayerFinalPosition] = useState({
-    x: scenario.setup?.playerPosition?.x || 50,
-    y: scenario.setup?.playerPosition?.y || 50
+    x: scenario.setup.playerPosition.x,
+    y: scenario.setup.playerPosition.y
   });
   
   // 🎉 Confetti animation ref
