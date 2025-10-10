@@ -6,7 +6,9 @@ import {
   SafeAreaView,
   TouchableOpacity,
   Alert,
-  Animated
+  Animated,
+  Easing,
+  Vibration
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Rect, Circle, Line, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
@@ -168,6 +170,15 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         y: (p.y / PITCH_HEIGHT) * 100
       }));
       
+      // Set initial position
+      if (pathPercent.length > 0) {
+        ballAnimPosition.setValue({
+          x: pathPercent[0].x,
+          y: pathPercent[0].y
+        });
+        ballRotation.setValue(0);
+      }
+      
       // Calculate total path length for timing
       let totalDistance = 0;
       for (let i = 1; i < pathPercent.length; i++) {
@@ -192,26 +203,30 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         // Duration proportional to segment length (total ~1 second)
         const segmentDuration = (segmentDistance / totalDistance) * 1000;
         
-        // Position animation
-        const posAnim = Animated.timing(ballAnimPosition, {
-          toValue: end,
-          duration: segmentDuration,
-          useNativeDriver: false,
-          easing: Animated.Easing.linear
-        });
+        // Position and rotation animations for this segment
+        const segmentAnim = Animated.parallel([
+          Animated.timing(ballAnimPosition.x, {
+            toValue: end.x,
+            duration: segmentDuration,
+            useNativeDriver: false,
+            easing: Easing.linear
+          }),
+          Animated.timing(ballAnimPosition.y, {
+            toValue: end.y,
+            duration: segmentDuration,
+            useNativeDriver: false,
+            easing: Easing.linear
+          }),
+          Animated.timing(ballRotation, {
+            toValue: currentRotation + (segmentDistance * 8),
+            duration: segmentDuration,
+            useNativeDriver: false,
+            easing: Easing.linear
+          })
+        ]);
         
-        // Rotation animation (spin based on distance traveled)
-        const spinAmount = segmentDistance * 8; // More distance = more spin
-        currentRotation += spinAmount;
-        
-        const rotAnim = Animated.timing(ballRotation, {
-          toValue: currentRotation,
-          duration: segmentDuration,
-          useNativeDriver: false,
-          easing: Animated.Easing.linear
-        });
-        
-        animations.push(Animated.parallel([posAnim, rotAnim]));
+        currentRotation += segmentDistance * 8;
+        animations.push(segmentAnim);
       }
       
       // Run all animations in sequence (following the path!)
