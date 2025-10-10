@@ -87,6 +87,9 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   // 🎉 Confetti animation ref
   const confettiRef = useRef<any>(null);
   
+  // 🔍 DEBUG MODE - Validera scenario positioner
+  const [showDebug, setShowDebug] = useState(false);
+  
   // Hämta användarprofil
   useEffect(() => {
     const loadUserProfile = async () => {

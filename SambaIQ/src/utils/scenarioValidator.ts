@@ -1,401 +1,325 @@
 /**
- * 🔍 Scenario Validator
- * Validates that AI-generated scenarios are correctly configured
- * and will work with the Smart Drawing Engine
+ * ========================================
+ * 🔍 SCENARIO VISUAL VALIDATOR
+ * ========================================
+ * 
+ * Validerar att spelarpositioner matchar scenariotypen VISUELLT
+ * 
+ * @module scenarioValidator
  */
 
-import { scenarios, ScenarioType } from '../data/scenarios';
-import { getZoneFromCoordinates } from './pitchZones';
+interface Position {
+  x: number;
+  y: number;
+}
 
-export interface ValidationReport {
-  scenarioId: string;
-  isValid: boolean;
-  errors: string[];
+interface ValidationResult {
+  valid: boolean;
+  issues: string[];
   warnings: string[];
-  details: {
-    targetInGoal: boolean;
-    playerInBounds: boolean;
-    zonesValid: boolean;
-    solutionMatches: boolean;
-  };
+  score: number;
 }
 
 /**
- * Constants for pitch layout (must match DrawingGameScreen)
+ * Beräkna avstånd mellan två punkter
  */
-const PITCH_LAYOUT = {
-  // Outer boundaries
-  outerBounds: {
-    x: { min: 5, max: 95 },
-    y: { min: 7, max: 93 }
-  },
-  
-  // Goals (outside pitch)
-  topGoal: {
-    x: { min: 35, max: 65 },
-    y: { min: 3, max: 7 }
-  },
-  bottomGoal: {
-    x: { min: 35, max: 65 },
-    y: { min: 93, max: 97 }
-  },
-  
-  // Penalty areas
-  topPenaltyArea: {
-    x: { min: 30, max: 70 },
-    y: { min: 7, max: 22 }
-  },
-  bottomPenaltyArea: {
-    x: { min: 30, max: 70 },
-    y: { min: 78, max: 93 }
-  }
-};
-
-/**
- * Validate a single scenario
- */
-export function validateScenario(scenario: ScenarioType): ValidationReport {
-  const errors: string[] = [];
-  const warnings: string[] = [];
-  
-  const report: ValidationReport = {
-    scenarioId: scenario.id,
-    isValid: true,
-    errors,
-    warnings,
-    details: {
-      targetInGoal: false,
-      playerInBounds: false,
-      zonesValid: false,
-      solutionMatches: false
-    }
-  };
-  
-  // 1. VALIDATE TARGET AREA
-  const targetValidation = validateTargetArea(scenario);
-  report.details.targetInGoal = targetValidation.valid;
-  if (!targetValidation.valid) {
-    errors.push(...targetValidation.errors);
-  }
-  warnings.push(...targetValidation.warnings);
-  
-  // 2. VALIDATE PLAYER POSITIONS
-  const playerValidation = validatePlayerPositions(scenario);
-  report.details.playerInBounds = playerValidation.valid;
-  if (!playerValidation.valid) {
-    errors.push(...playerValidation.errors);
-  }
-  warnings.push(...playerValidation.warnings);
-  
-  // 3. VALIDATE ZONES
-  const zoneValidation = validateZones(scenario);
-  report.details.zonesValid = zoneValidation.valid;
-  if (!zoneValidation.valid) {
-    errors.push(...zoneValidation.errors);
-  }
-  
-  // 4. VALIDATE SOLUTION MATCHES TARGET
-  const solutionValidation = validateSolution(scenario);
-  report.details.solutionMatches = solutionValidation.valid;
-  if (!solutionValidation.valid) {
-    errors.push(...solutionValidation.errors);
-  }
-  
-  // Final verdict
-  report.isValid = errors.length === 0;
-  
-  return report;
+function distance(p1: Position, p2: Position): number {
+  return Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2));
 }
 
 /**
- * Validate that target area is in the correct location
+ * Kolla om tre punkter bildar en triangel (ej på linje)
  */
-function validateTargetArea(scenario: ScenarioType): { 
-  valid: boolean; 
-  errors: string[]; 
-  warnings: string[] 
-} {
-  const errors: string[] = [];
-  const warnings: string[] = [];
-  const target = scenario.setup.targetArea;
-  
-  // Check if target is defined
-  if (!target || target.x === undefined || target.y === undefined) {
-    errors.push('Target area is not defined');
-    return { valid: false, errors, warnings };
-  }
-  
-  // For shooting scenarios, target should be in goal
-  if (scenario.type === 'shooting') {
-    const inTopGoal = isPointInArea(target, PITCH_LAYOUT.topGoal);
-    const inBottomGoal = isPointInArea(target, PITCH_LAYOUT.bottomGoal);
-    
-    if (!inTopGoal && !inBottomGoal) {
-      errors.push(
-        `Target area (x:${target.x}%, y:${target.y}%) is NOT in goal! ` +
-        `Top goal: x:${PITCH_LAYOUT.topGoal.x.min}-${PITCH_LAYOUT.topGoal.x.max}%, y:${PITCH_LAYOUT.topGoal.y.min}-${PITCH_LAYOUT.topGoal.y.max}%. ` +
-        `Bottom goal: x:${PITCH_LAYOUT.bottomGoal.x.min}-${PITCH_LAYOUT.bottomGoal.x.max}%, y:${PITCH_LAYOUT.bottomGoal.y.min}-${PITCH_LAYOUT.bottomGoal.y.max}%`
-      );
-      return { valid: false, errors, warnings };
-    }
-    
-    // Check if radius is reasonable
-    if (target.radius > 20) {
-      warnings.push(`Target radius (${target.radius}) is quite large for a shooting scenario`);
-    }
-    if (target.radius < 5) {
-      warnings.push(`Target radius (${target.radius}) is quite small - might be too hard`);
-    }
-    
-    return { valid: true, errors, warnings };
-  }
-  
-  // For passing scenarios, target should be on pitch
-  if (scenario.type === 'passing') {
-    const inBounds = isPointInArea(target, PITCH_LAYOUT.outerBounds);
-    
-    if (!inBounds) {
-      errors.push(
-        `Target area (x:${target.x}%, y:${target.y}%) is outside pitch bounds! ` +
-        `Pitch: x:${PITCH_LAYOUT.outerBounds.x.min}-${PITCH_LAYOUT.outerBounds.x.max}%, y:${PITCH_LAYOUT.outerBounds.y.min}-${PITCH_LAYOUT.outerBounds.y.max}%`
-      );
-      return { valid: false, errors, warnings };
-    }
-    
-    return { valid: true, errors, warnings };
-  }
-  
-  // For positioning scenarios
-  if (scenario.type === 'theory_practice') {
-    const inBounds = isPointInArea(target, PITCH_LAYOUT.outerBounds);
-    
-    if (!inBounds) {
-      warnings.push(`Target area is outside pitch - is this intentional?`);
-    }
-    
-    return { valid: true, errors, warnings };
-  }
-  
-  return { valid: true, errors, warnings };
-}
-
-/**
- * Validate player positions are reasonable
- */
-function validatePlayerPositions(scenario: ScenarioType): { 
-  valid: boolean; 
-  errors: string[]; 
-  warnings: string[] 
-} {
-  const errors: string[] = [];
-  const warnings: string[] = [];
-  const player = scenario.setup.playerPosition;
-  
-  // Check if player position is defined
-  if (!player || player.x === undefined || player.y === undefined) {
-    errors.push('Player position is not defined');
-    return { valid: false, errors, warnings };
-  }
-  
-  // Player should be on pitch
-  const inBounds = isPointInArea(player, PITCH_LAYOUT.outerBounds);
-  
-  if (!inBounds) {
-    errors.push(
-      `Player (x:${player.x}%, y:${player.y}%) is outside pitch bounds! ` +
-      `Pitch: x:${PITCH_LAYOUT.outerBounds.x.min}-${PITCH_LAYOUT.outerBounds.x.max}%, y:${PITCH_LAYOUT.outerBounds.y.min}-${PITCH_LAYOUT.outerBounds.y.max}%`
-    );
-    return { valid: false, errors, warnings };
-  }
-  
-  // Check if player is too close to target (for shooting)
-  if (scenario.type === 'shooting') {
-    const distance = Math.sqrt(
-      Math.pow(player.x - scenario.setup.targetArea.x, 2) + 
-      Math.pow(player.y - scenario.setup.targetArea.y, 2)
-    );
-    
-    if (distance < 10) {
-      warnings.push(`Player is very close to target (distance: ${distance.toFixed(1)}%) - might be too easy`);
-    }
-    if (distance > 80) {
-      warnings.push(`Player is very far from target (distance: ${distance.toFixed(1)}%) - might be too hard`);
-    }
-  }
-  
-  return { valid: true, errors, warnings };
-}
-
-/**
- * Validate zones are correct
- */
-function validateZones(scenario: ScenarioType): { 
-  valid: boolean; 
-  errors: string[] 
-} {
-  const errors: string[] = [];
-  
-  try {
-    // Try to get zones - this will fail if coordinates are invalid
-    const playerZone = getZoneFromCoordinates(
-      scenario.setup.playerPosition.x,
-      scenario.setup.playerPosition.y
-    );
-    
-    const targetZone = getZoneFromCoordinates(
-      scenario.setup.targetArea.x,
-      scenario.setup.targetArea.y
-    );
-    
-    // Check if zones are valid (not undefined)
-    if (!playerZone) {
-      errors.push('Could not determine player zone');
-    }
-    if (!targetZone) {
-      errors.push('Could not determine target zone');
-    }
-    
-  } catch (error) {
-    errors.push(`Zone validation failed: ${error}`);
-  }
-  
-  return { valid: errors.length === 0, errors };
-}
-
-/**
- * Validate that correctSolution matches targetArea
- */
-function validateSolution(scenario: ScenarioType): { 
-  valid: boolean; 
-  errors: string[] 
-} {
-  const errors: string[] = [];
-  
-  if (!scenario.correctSolution) {
-    errors.push('No correctSolution defined');
-    return { valid: false, errors };
-  }
-  
-  const solution = scenario.correctSolution;
-  const target = scenario.setup.targetArea;
-  
-  // Check if solution coordinates match target
-  const deltaX = Math.abs(solution.targetX - target.x);
-  const deltaY = Math.abs(solution.targetY - target.y);
-  
-  if (deltaX > target.radius || deltaY > target.radius) {
-    errors.push(
-      `correctSolution (x:${solution.targetX}%, y:${solution.targetY}%) ` +
-      `does not match targetArea (x:${target.x}%, y:${target.y}%, radius:${target.radius})`
-    );
-  }
-  
-  return { valid: errors.length === 0, errors };
-}
-
-/**
- * Helper: Check if point is within area
- */
-function isPointInArea(
-  point: { x: number; y: number },
-  area: { x: { min: number; max: number }; y: { min: number; max: number } }
-): boolean {
-  return (
-    point.x >= area.x.min &&
-    point.x <= area.x.max &&
-    point.y >= area.y.min &&
-    point.y <= area.y.max
+function isTriangle(p1: Position, p2: Position, p3: Position): boolean {
+  // Beräkna area med kryssprodukten
+  const area = Math.abs(
+    (p2.x - p1.x) * (p3.y - p1.y) - (p3.x - p1.x) * (p2.y - p1.y)
   );
+  return area > 100; // Tillräckligt stor area för att vara synlig triangel
 }
 
 /**
- * Validate all scenarios in the system
+ * Kolla om försvarare är MELLAN två spelare (blockerar)
  */
-export function validateAllScenarios(): {
-  totalScenarios: number;
-  validScenarios: number;
-  invalidScenarios: number;
-  reports: ValidationReport[];
-} {
-  const reports: ValidationReport[] = [];
+function isBlocking(player: Position, target: Position, defender: Position, tolerance: number = 8): boolean {
+  // Punkt-till-linje-avstånd
+  const lineLength = distance(player, target);
+  if (lineLength === 0) return false;
   
-  for (const scenarioId in scenarios) {
-    const scenario = scenarios[scenarioId as keyof typeof scenarios];
-    const report = validateScenario(scenario);
-    reports.push(report);
+  const t = Math.max(0, Math.min(1, 
+    ((defender.x - player.x) * (target.x - player.x) + 
+     (defender.y - player.y) * (target.y - player.y)) / (lineLength * lineLength)
+  ));
+  
+  const projectionX = player.x + t * (target.x - player.x);
+  const projectionY = player.y + t * (target.y - player.y);
+  
+  const distToLine = distance(defender, { x: projectionX, y: projectionY });
+  
+  return distToLine < tolerance;
+}
+
+/**
+ * Validera TRIANGELPASSNING scenario
+ */
+export function validateTrianglePass(
+  player: Position,
+  teammates: Position[]
+): ValidationResult {
+  const issues: string[] = [];
+  const warnings: string[] = [];
+  let score = 100;
+  
+  if (teammates.length < 2) {
+    issues.push('❌ Behöver minst 2 lagkamrater för triangel');
+    score -= 50;
+  } else {
+    const tm1 = teammates[0];
+    const tm2 = teammates[1];
+    
+    // Kolla att de bildar en triangel
+    if (!isTriangle(player, tm1, tm2)) {
+      issues.push('❌ Spelarna bildar INTE en triangel - de är på en linje!');
+      score -= 40;
+    }
+    
+    // Kolla avstånd (triangeln ska inte vara för stor eller liten)
+    const side1 = distance(player, tm1);
+    const side2 = distance(tm1, tm2);
+    const side3 = distance(player, tm2);
+    
+    if (side1 < 10 || side2 < 10 || side3 < 10) {
+      warnings.push('⚠️ Triangeln är för liten - spelarna står för nära');
+      score -= 10;
+    }
+    
+    if (side1 > 50 || side2 > 50 || side3 > 50) {
+      warnings.push('⚠️ Triangeln är för stor - passningar blir för långa');
+      score -= 10;
+    }
   }
-  
-  const validCount = reports.filter(r => r.isValid).length;
   
   return {
-    totalScenarios: reports.length,
-    validScenarios: validCount,
-    invalidScenarios: reports.length - validCount,
-    reports
+    valid: issues.length === 0,
+    issues,
+    warnings,
+    score: Math.max(0, score)
   };
 }
 
 /**
- * Print validation report to console
+ * Validera KONTRING scenario
  */
-export function printValidationReport(report: ValidationReport): void {
-  console.log('\n' + '='.repeat(60));
-  console.log(`📋 Scenario: ${report.scenarioId}`);
-  console.log('='.repeat(60));
+export function validateCounterAttack(
+  player: Position,
+  teammates: Position[],
+  opponents: Position[]
+): ValidationResult {
+  const issues: string[] = [];
+  const warnings: string[] = [];
+  let score = 100;
   
-  if (report.isValid) {
-    console.log('✅ VALID - Scenario is correctly configured!');
+  if (teammates.length === 0) {
+    issues.push('❌ Behöver lagkamrat framme för kontring');
+    score -= 50;
   } else {
-    console.log('❌ INVALID - Scenario has errors!');
+    const runner = teammates[0];
+    
+    // Lagkamrat ska vara FRAMME (låg y)
+    if (runner.y > player.y) {
+      issues.push('❌ Lagkamraten är INTE framme - ska springa MOT mål!');
+      score -= 40;
+    }
+    
+    // Kolla att motståndare är BAKOM löparen (visar att det är kontring)
+    const opponentsBehind = opponents.filter(op => op.y > runner.y);
+    if (opponentsBehind.length === 0) {
+      warnings.push('⚠️ Inga försvarare bakom löparen - ser inte ut som kontring');
+      score -= 20;
+    }
+    
+    // Stort avstånd mellan spelare och löpare = kontring
+    const dist = distance(player, runner);
+    if (dist < 30) {
+      warnings.push('⚠️ För kort avstånd - kontring behöver mer djup');
+      score -= 15;
+    }
   }
   
-  console.log('\n📊 Details:');
-  console.log(`  Target in goal: ${report.details.targetInGoal ? '✅' : '❌'}`);
-  console.log(`  Player in bounds: ${report.details.playerInBounds ? '✅' : '❌'}`);
-  console.log(`  Zones valid: ${report.details.zonesValid ? '✅' : '❌'}`);
-  console.log(`  Solution matches: ${report.details.solutionMatches ? '✅' : '❌'}`);
-  
-  if (report.errors.length > 0) {
-    console.log('\n🚨 Errors:');
-    report.errors.forEach((error, i) => {
-      console.log(`  ${i + 1}. ${error}`);
-    });
-  }
-  
-  if (report.warnings.length > 0) {
-    console.log('\n⚠️  Warnings:');
-    report.warnings.forEach((warning, i) => {
-      console.log(`  ${i + 1}. ${warning}`);
-    });
-  }
-  
-  console.log('='.repeat(60) + '\n');
+  return {
+    valid: issues.length === 0,
+    issues,
+    warnings,
+    score: Math.max(0, score)
+  };
 }
 
 /**
- * Print summary of all scenarios
+ * Validera BYTESSPEL scenario
  */
-export function printAllScenariosReport(): void {
-  const result = validateAllScenarios();
+export function validateSwitchPlay(
+  player: Position,
+  teammates: Position[]
+): ValidationResult {
+  const issues: string[] = [];
+  const warnings: string[] = [];
+  let score = 100;
   
-  console.log('\n' + '='.repeat(60));
-  console.log('📊 SCENARIO VALIDATION SUMMARY');
-  console.log('='.repeat(60));
-  console.log(`Total scenarios: ${result.totalScenarios}`);
-  console.log(`✅ Valid: ${result.validScenarios}`);
-  console.log(`❌ Invalid: ${result.invalidScenarios}`);
-  console.log('='.repeat(60));
-  
-  // Print each report
-  result.reports.forEach(report => {
-    printValidationReport(report);
-  });
-  
-  // Final summary
-  if (result.invalidScenarios === 0) {
-    console.log('🎉 All scenarios are valid!');
+  if (teammates.length === 0) {
+    issues.push('❌ Behöver lagkamrat på andra sidan för bytesspel');
+    score -= 50;
   } else {
-    console.log(`⚠️  ${result.invalidScenarios} scenario(s) need fixing!`);
+    const target = teammates[0];
+    
+    // Target ska vara på MOTSATT sida (stor x-skillnad)
+    const horizontalDist = Math.abs(target.x - player.x);
+    if (horizontalDist < 40) {
+      issues.push('❌ Lagkamraten är INTE på andra sidan - för liten x-skillnad');
+      score -= 40;
+    }
+    
+    // Spelaren ska vara nära kanten (låg eller hög x)
+    if (player.x > 30 && player.x < 70) {
+      warnings.push('⚠️ Du är mitt på planen - bytesspel startar från kant');
+      score -= 15;
+    }
   }
+  
+  return {
+    valid: issues.length === 0,
+    issues,
+    warnings,
+    score: Math.max(0, score)
+  };
 }
 
+/**
+ * Validera FÖRSVARARE BLOCKERAR scenario
+ */
+export function validateDefenderBlocking(
+  player: Position,
+  target: Position,
+  opponents: Position[]
+): ValidationResult {
+  const issues: string[] = [];
+  const warnings: string[] = [];
+  let score = 100;
+  
+  if (opponents.length === 0) {
+    issues.push('❌ Behöver försvarare som blockerar');
+    score -= 50;
+  } else {
+    const defender = opponents[0];
+    
+    // Kolla att försvararen FAKTISKT blockerar linjen
+    if (!isBlocking(player, target, defender)) {
+      issues.push('❌ Försvararen blockerar INTE linjen mellan dig och målet!');
+      score -= 40;
+    }
+    
+    // Försvararen ska vara mellan spelaren och målet (mellanliggande y)
+    if (defender.y > player.y || defender.y < target.y) {
+      warnings.push('⚠️ Försvararen är inte mellan dig och målet (y-led)');
+      score -= 15;
+    }
+  }
+  
+  return {
+    valid: issues.length === 0,
+    issues,
+    warnings,
+    score: Math.max(0, score)
+  };
+}
+
+/**
+ * Validera DEFENSIV POSITIONERING scenario
+ */
+export function validateDefensivePositioning(
+  player: Position,
+  goal: Position,
+  opponents: Position[]
+): ValidationResult {
+  const issues: string[] = [];
+  const warnings: string[] = [];
+  let score = 100;
+  
+  if (opponents.length === 0) {
+    issues.push('❌ Behöver anfallare för defensiv situation');
+    score -= 50;
+  } else {
+    const attacker = opponents[0];
+    
+    // Anfallaren ska ha bollen och vara FRAMFÖR spelaren (mot mål)
+    if (attacker.y < player.y) {
+      issues.push('❌ Anfallaren är INTE framför dig - fel riktning!');
+      score -= 40;
+    }
+    
+    // Anfallaren ska vara närmare målet än spelaren
+    const attackerToGoal = distance(attacker, goal);
+    const playerToGoal = distance(player, goal);
+    
+    if (attackerToGoal > playerToGoal) {
+      warnings.push('⚠️ Du är närmare målet än anfallaren - onaturligt');
+      score -= 20;
+    }
+  }
+  
+  return {
+    valid: issues.length === 0,
+    issues,
+    warnings,
+    score: Math.max(0, score)
+  };
+}
+
+/**
+ * Huvudvalidering - kör rätt validator baserat på scenario
+ */
+export function validateScenarioPositions(
+  scenarioId: string,
+  player: Position,
+  teammates: Position[],
+  opponents: Position[],
+  goal: Position = { x: 50, y: 5 }
+): ValidationResult {
+  console.log(`🔍 Validating positions for: ${scenarioId}`);
+  
+  switch (scenarioId) {
+    case 'scenario_triangle_pass':
+      return validateTrianglePass(player, teammates);
+      
+    case 'scenario_counter_attack_speed':
+      return validateCounterAttack(player, teammates, opponents);
+      
+    case 'scenario_switch_play':
+      return validateSwitchPlay(player, teammates);
+      
+    case 'scenario_avoid_defender':
+    case 'scenario_when_to_shoot':
+      if (teammates.length > 0 && opponents.length > 0) {
+        return validateDefenderBlocking(player, teammates[0], opponents);
+      }
+      break;
+      
+    case 'scenario_defensive_positioning':
+      return validateDefensivePositioning(player, goal, opponents);
+      
+    default:
+      // Inget specifikt test - validera grundläggande
+      return {
+        valid: true,
+        issues: [],
+        warnings: [],
+        score: 100
+      };
+  }
+  
+  return {
+    valid: true,
+    issues: [],
+    warnings: [],
+    score: 100
+  };
+}

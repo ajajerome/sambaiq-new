@@ -120,15 +120,16 @@ export const scenario_avoid_defender: ScenarioType = {
   },
   
   setup: {
-    playerPosition: { x: 30, y: 60 },
+    // 🔄 FÖRSVARARE BLOCKERAR - Måste passa runt!
+    playerPosition: { x: 30, y: 60 },           // Du med bollen
     ballPosition: { x: 30, y: 60 },
     goalkeeperPosition: { x: 50, y: 5 },
     targetArea: { x: 55, y: 35, radius: 12 },
     teammates: [
-      { id: 'lucas', name: 'Lucas', position: { x: 55, y: 35 }, isFree: true }
+      { id: 'lucas', name: 'Lucas', position: { x: 55, y: 35 }, isFree: true }  // Framme höger
     ],
     opponents: [
-      { id: 'def1', position: { x: 43, y: 48 }, isBlocking: true }
+      { id: 'def1', position: { x: 42, y: 48 }, isBlocking: true }  // DIREKT mellan dig och Lucas!
     ]
   },
   
@@ -161,15 +162,16 @@ export const scenario_when_to_shoot: ScenarioType = {
   },
   
   setup: {
-    playerPosition: { x: 50, y: 25 },
+    // 🎯 FÖRSVARARE BLOCKERAR SKOTT - Oscar fri på sidan!
+    playerPosition: { x: 50, y: 25 },           // Du med bollen centralt
     ballPosition: { x: 50, y: 25 },
     goalkeeperPosition: { x: 50, y: 5 },
     targetArea: { x: 50, y: 15, radius: 15 },
     teammates: [
-      { id: 'tm1', name: 'Oscar', position: { x: 70, y: 20 } }
+      { id: 'tm1', name: 'Oscar', position: { x: 70, y: 18 } }  // FRI på höger sida!
     ],
     opponents: [
-      { id: 'op1', position: { x: 50, y: 15 } }
+      { id: 'op1', position: { x: 50, y: 15 } }  // BLOCKERAR din väg rakt fram!
     ]
   },
   
@@ -269,16 +271,17 @@ export const scenario_triangle_pass: ScenarioType = {
   },
   
   setup: {
-    playerPosition: { x: 25, y: 60 },
-    ballPosition: { x: 25, y: 60 },
+    // 🔺 PERFEKT TRIANGEL - Visuellt tydligt!
+    playerPosition: { x: 20, y: 60 },      // Botten vänster
+    ballPosition: { x: 20, y: 60 },
     goalkeeperPosition: { x: 50, y: 5 },
     targetArea: { x: 40, y: 45, radius: 12 },
     teammates: [
-      { id: 'noel', name: 'Noel', position: { x: 40, y: 45 }, isFree: true },
-      { id: 'adam', name: 'Adam', position: { x: 55, y: 30 }, isFree: true }
+      { id: 'noel', name: 'Noel', position: { x: 40, y: 45 }, isFree: true },    // Topp (mitt)
+      { id: 'adam', name: 'Adam', position: { x: 60, y: 60 }, isFree: true }     // Botten höger
     ],
     opponents: [
-      { id: 'op1', position: { x: 35, y: 55 } }
+      { id: 'op1', position: { x: 30, y: 70 } }  // Bakom triangeln
     ]
   },
   
@@ -312,16 +315,17 @@ export const scenario_deep_run: ScenarioType = {
   },
   
   setup: {
-    playerPosition: { x: 50, y: 45 },
+    // ⚡ GENOMBROTT - Felix BAKOM försvarslinjen!
+    playerPosition: { x: 50, y: 45 },         // Du med bollen i mittfält
     ballPosition: { x: 50, y: 45 },
     goalkeeperPosition: { x: 50, y: 5 },
     targetArea: { x: 55, y: 15, radius: 12 },
     teammates: [
-      { id: 'felix', name: 'Felix', position: { x: 55, y: 15 }, isFree: true }
+      { id: 'felix', name: 'Felix', position: { x: 55, y: 15 }, isFree: true }  // BAKOM försvaret!
     ],
     opponents: [
-      { id: 'def1', position: { x: 50, y: 25 } },
-      { id: 'def2', position: { x: 45, y: 30 } }
+      { id: 'def1', position: { x: 45, y: 28 } },  // Försvarslinje (Felix är BAKOM)
+      { id: 'def2', position: { x: 55, y: 28 } }   // Försvarslinje (Felix är BAKOM)
     ]
   },
   
@@ -361,17 +365,18 @@ export const scenario_false_nine: ScenarioType = {
   },
   
   setup: {
-    playerPosition: { x: 50, y: 20 },  // Start position
-    ballPosition: { x: 50, y: 70 },
+    // 🧠 FALSK 9:A - Anfallare DRA DJUPT, backar följer = utrymme bakom!
+    playerPosition: { x: 50, y: 22 },          // START framme (9:a position)
+    ballPosition: { x: 50, y: 70 },            // Bollen långt bak
     goalkeeperPosition: { x: 50, y: 5 },
-    targetArea: { x: 50, y: 50, radius: 15 },  // Drop deep
+    targetArea: { x: 50, y: 50, radius: 15 },  // Ska dra hit (djupt)
     teammates: [
-      { id: 'winger_l', name: 'Vänsterytter', position: { x: 20, y: 35 } },
-      { id: 'winger_r', name: 'Högerytter', position: { x: 80, y: 35 } }
+      { id: 'winger_l', name: 'Vänsterytter', position: { x: 25, y: 35 } },  // Yttrar
+      { id: 'winger_r', name: 'Högerytter', position: { x: 75, y: 35 } }     // Yttrar
     ],
     opponents: [
-      { id: 'cb1', position: { x: 45, y: 15 } },
-      { id: 'cb2', position: { x: 55, y: 15 } }
+      { id: 'cb1', position: { x: 45, y: 18 } },  // Backar TÄTT på dig
+      { id: 'cb2', position: { x: 55, y: 18 } }   // Backar TÄTT på dig
     ]
   },
   
@@ -428,15 +433,16 @@ export const scenario_back_pass_pressure: ScenarioType = {
   },
   
   setup: {
-    playerPosition: { x: 40, y: 55 },
+    // 🔙 PRESS SITUATION - Motståndare NÄRA, säker passning BAKÅT!
+    playerPosition: { x: 40, y: 55 },          // Du med bollen
     ballPosition: { x: 40, y: 55 },
     goalkeeperPosition: { x: 50, y: 5 },
     targetArea: { x: 35, y: 70, radius: 12 },
     teammates: [
-      { id: 'victor', name: 'Victor', position: { x: 35, y: 70 }, isFree: true }
+      { id: 'victor', name: 'Victor', position: { x: 35, y: 70 }, isFree: true }  // BAKOM dig, säker!
     ],
     opponents: [
-      { id: 'presser', position: { x: 42, y: 48 }, isBlocking: true }
+      { id: 'presser', position: { x: 42, y: 47 }, isBlocking: true }  // PRESSAR dig (nära!)
     ]
   },
   
@@ -469,13 +475,14 @@ export const scenario_defensive_positioning: ScenarioType = {
   },
   
   setup: {
-    playerPosition: { x: 35, y: 25 },
+    // 🛡️ DEFENSIV SITUATION - Anfallare med boll, du ska täcka!
+    playerPosition: { x: 35, y: 25 },          // Start-position (inte optimal ännu)
     ballPosition: { x: 30, y: 40 },
     goalkeeperPosition: { x: 50, y: 5 },
-    targetArea: { x: 40, y: 20, radius: 15 },
+    targetArea: { x: 35, y: 22, radius: 15 },  // MELLAN anfallare och mål!
     teammates: [],
     opponents: [
-      { id: 'attacker', position: { x: 30, y: 40 }, hasBall: true }
+      { id: 'attacker', position: { x: 30, y: 40 }, hasBall: true }  // Anfallare FRAMFÖR dig mot mål
     ]
   },
   
@@ -531,16 +538,17 @@ export const scenario_switch_play: ScenarioType = {
   },
   
   setup: {
-    playerPosition: { x: 20, y: 60 },
+    // 🔄 BYTESSPEL - TRÅNGT vänster, FRITT höger!
+    playerPosition: { x: 20, y: 60 },          // VÄNSTERKANT med bollen
     ballPosition: { x: 20, y: 60 },
     goalkeeperPosition: { x: 50, y: 5 },
-    targetArea: { x: 80, y: 55, radius: 12 },
+    targetArea: { x: 80, y: 58, radius: 12 },
     teammates: [
-      { id: 'right_back', name: 'Hugo', position: { x: 80, y: 55 }, isFree: true }
+      { id: 'right_back', name: 'Hugo', position: { x: 80, y: 58 }, isFree: true }  // HÖGERKANT - FRI!
     ],
     opponents: [
-      { id: 'op1', position: { x: 20, y: 50 } },
-      { id: 'op2', position: { x: 25, y: 55 } }
+      { id: 'op1', position: { x: 20, y: 50 } },   // TÄTT på vänster
+      { id: 'op2', position: { x: 28, y: 58 } }    // TÄTT på vänster
     ]
   },
   
@@ -574,16 +582,17 @@ export const scenario_counter_attack_speed: ScenarioType = {
   },
   
   setup: {
-    playerPosition: { x: 50, y: 75 },
+    // ⚡ KONTRINGSSITUATION - Oliver springer framåt, försvarare bakom!
+    playerPosition: { x: 50, y: 75 },         // Vinner bollen i eget försvar
     ballPosition: { x: 50, y: 75 },
     goalkeeperPosition: { x: 50, y: 5 },
     targetArea: { x: 55, y: 25, radius: 15 },
     teammates: [
-      { id: 'oliver', name: 'Oliver', position: { x: 55, y: 25 }, isFree: true }
+      { id: 'oliver', name: 'Oliver', position: { x: 55, y: 25 }, isFree: true }  // LÅNGT FRAMME! 
     ],
     opponents: [
-      { id: 'op1', position: { x: 48, y: 50 } },
-      { id: 'op2', position: { x: 52, y: 45 } }
+      { id: 'op1', position: { x: 45, y: 60 } },  // Försvarare BAKOM Oliver (uppflyttade)
+      { id: 'op2', position: { x: 55, y: 65 } }   // Försvarare BAKOM Oliver
     ]
   },
   
