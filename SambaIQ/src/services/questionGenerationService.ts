@@ -18,6 +18,7 @@ import {
 } from '../types/questionContext';
 import { scenarios, ScenarioType as OldScenarioType } from '../data/scenarios';
 import { aiQuestionGenerator, AIQuestionRequest, AIQuestionResponse } from './aiQuestionGenerator';
+import { mockQuestionService } from './mockQuestionService';
 
 // ============================================================================
 // QUESTION TEMPLATES
@@ -163,8 +164,9 @@ function mapScenarioType(type: string): ScenarioType {
 // ============================================================================
 
 const CONFIG = {
-  mode: 'template' as 'template' | 'ai', // Switch to 'ai' to use GPT-4
+  mode: 'mock' as 'template' | 'ai' | 'mock', // 'mock' for testing, 'ai' for GPT-4, 'template' for hardcoded
   aiEnabled: false, // Master switch for AI
+  useMockData: true, // Use mock questions for testing (disable for production)
   fallbackToTemplate: true, // If AI fails, use templates
 };
 
@@ -176,14 +178,22 @@ export class QuestionGenerationService {
   
   /**
    * Generate NEW AI question (fully dynamic!)
+   * With MOCK mode for testing
    */
   async generateAIQuestion(request: AIQuestionRequest): Promise<AIQuestionResponse> {
+    // 🧪 MOCK MODE - Use test data
+    if (CONFIG.useMockData && CONFIG.mode === 'mock') {
+      console.log('🧪 Using MOCK question data for testing');
+      return mockQuestionService.getNextQuestion(request.difficulty);
+    }
+    
+    // 🤖 AI MODE - Use GPT-4
     if (!CONFIG.aiEnabled) {
-      throw new Error('AI generation is disabled. Enable in CONFIG.');
+      throw new Error('AI generation is disabled. Enable in CONFIG or use MOCK mode.');
     }
     
     try {
-      console.log('🤖 Generating AI question...');
+      console.log('🤖 Generating AI question with GPT-4...');
       const aiResponse = await aiQuestionGenerator.generateQuestion(request);
       console.log('✅ AI question generated:', aiResponse.questionContext.question_text);
       return aiResponse;
@@ -191,8 +201,8 @@ export class QuestionGenerationService {
       console.error('❌ AI generation failed:', error);
       
       if (CONFIG.fallbackToTemplate) {
-        console.log('🔄 Falling back to template...');
-        throw error; // Will be caught by caller
+        console.log('🔄 Falling back to mock data...');
+        return mockQuestionService.getNextQuestion(request.difficulty);
       }
       
       throw error;
@@ -535,11 +545,19 @@ export class QuestionGenerationService {
   }
   
   /**
-   * Set mode (template or ai)
+   * Set mode (template, ai, or mock)
    */
-  setMode(mode: 'template' | 'ai'): void {
+  setMode(mode: 'template' | 'ai' | 'mock'): void {
     CONFIG.mode = mode;
     console.log(`🔄 Question Generation Mode: ${mode.toUpperCase()}`);
+  }
+  
+  /**
+   * Enable/disable mock data
+   */
+  setUseMockData(enabled: boolean): void {
+    CONFIG.useMockData = enabled;
+    console.log(`🧪 Mock Data: ${enabled ? 'ENABLED' : 'DISABLED'}`);
   }
   
   /**
