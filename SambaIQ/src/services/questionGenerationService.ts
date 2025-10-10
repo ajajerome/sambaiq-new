@@ -29,6 +29,8 @@ import {
 import { scenarios, ScenarioType as OldScenarioType } from '../data/scenarios';
 import { aiQuestionGenerator, AIQuestionRequest, AIQuestionResponse } from './aiQuestionGenerator';
 import { mockQuestionService } from './mockQuestionService';
+// 🧠 FOOTBALL INTELLIGENCE - Auto-generate game context
+import { footballIntelligence, enrichScenarioWithGameContext } from '../utils/footballIntelligence';
 
 // ============================================================================
 // QUESTION TEMPLATES
@@ -221,48 +223,51 @@ export class QuestionGenerationService {
   
   /**
    * Generate question context from scenario
-   * NEW: Can use AI or templates based on mode
+   * 🧠 NOW WITH AUTO-GENERATED GAME CONTEXT - ALLA SCENARIOS ÄR INTELLIGENTA!
    */
   generateQuestionContext(scenario: OldScenarioType): QuestionContext {
+    // 🧠 STEP 1: Auto-generate gameContext if missing
+    const enrichedScenario = enrichScenarioWithGameContext(scenario);
+    
     // Determine template based on scenario
-    const templateKey = this.selectTemplate(scenario);
+    const templateKey = this.selectTemplate(enrichedScenario);
     const template = QUESTION_TEMPLATES[templateKey];
     
     if (!template) {
-      throw new Error(`No template found for scenario: ${scenario.id}`);
+      throw new Error(`No template found for scenario: ${enrichedScenario.id}`);
     }
     
     // Extract player names
-    const playerNames = this.extractPlayerNames(scenario);
+    const playerNames = this.extractPlayerNames(enrichedScenario);
     
     // Replace placeholders in template
     const questionText = this.replacePlaceholders(
       template.question_text, 
       playerNames,
-      scenario
+      enrichedScenario
     );
     
     const successMessage = this.replacePlaceholders(
       template.success_message,
       playerNames,
-      scenario
+      enrichedScenario
     );
     
     const failureHints = {
       wrong_target: this.replacePlaceholders(
         template.failure_hints.wrong_target || '',
         playerNames,
-        scenario
+        enrichedScenario
       ),
       blocked_path: this.replacePlaceholders(
         template.failure_hints.blocked_path || '',
         playerNames,
-        scenario
+        enrichedScenario
       ),
       wrong_action: this.replacePlaceholders(
         template.failure_hints.wrong_action || '',
         playerNames,
-        scenario
+        enrichedScenario
       )
     };
     
@@ -272,20 +277,27 @@ export class QuestionGenerationService {
       expected_action: template.expected_action,
       learning_goal: template.learning_goal,
       tactical_principle: template.tactical_principle,
-      source: this.determineSource(scenario),
-      scenario_type: mapScenarioType(scenario.type),
-      player_role: this.determinePlayerRole(scenario),
-      difficulty_level: mapAgeGroupToDifficulty(scenario.ageGroup),
-      target_zone: this.extractTargetZone(scenario),
-      target_name: playerNames.target || this.getTargetName(scenario),
-      blocked_by: this.extractBlockedZones(scenario),
+      source: this.determineSource(enrichedScenario),
+      scenario_type: mapScenarioType(enrichedScenario.type),
+      player_role: this.determinePlayerRole(enrichedScenario),
+      difficulty_level: mapAgeGroupToDifficulty(enrichedScenario.ageGroup),
+      target_zone: this.extractTargetZone(enrichedScenario),
+      target_name: playerNames.target || this.getTargetName(enrichedScenario),
+      blocked_by: this.extractBlockedZones(enrichedScenario),
       blocker_names: playerNames.blockers,
       player_names: playerNames,
+      // 🧠 AUTO-GENERATED GAME CONTEXT - THE MAGIC!
+      gameContext: enrichedScenario.gameContext,
       success_message: successMessage,
       failure_hints: failureHints,
       allow_multiple_solutions: false,
-      require_exact_path: scenario.type === 'shooting' ? false : true
+      require_exact_path: enrichedScenario.type === 'shooting' ? false : true
     };
+    
+    console.log(`✅ Generated QuestionContext with intelligent gameContext for ${enrichedScenario.id}`);
+    if (context.gameContext) {
+      console.log(`   → Phase: ${context.gameContext.phase}, Possession: ${context.gameContext.possession}`);
+    }
     
     return context;
   }
