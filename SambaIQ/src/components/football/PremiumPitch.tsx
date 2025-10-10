@@ -21,73 +21,20 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
   return (
     <View style={styles.container}>
       <Svg width={width} height={height} style={styles.pitch}>
-        <Defs>
-          {/* Premium Black Pitch Gradient - Football Manager Style */}
-          <LinearGradient id="pitchGradient" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="#1C1C1E" stopOpacity="1" />
-            <Stop offset="50%" stopColor="#0A0A0A" stopOpacity="1" />
-            <Stop offset="100%" stopColor="#000000" stopOpacity="1" />
-          </LinearGradient>
-          
-          {/* Subtle Glow Effect */}
-          <RadialGradient id="pitchGlow" cx="50%" cy="50%" r="70%">
-            <Stop offset="0%" stopColor="rgba(255, 215, 0, 0.03)" stopOpacity="1" />
-            <Stop offset="70%" stopColor="transparent" stopOpacity="0" />
-            <Stop offset="100%" stopColor="rgba(0, 0, 0, 0.3)" stopOpacity="1" />
-          </RadialGradient>
-          
-          {/* Goal Area Gradient - Gold Accent */}
-          <LinearGradient id="goalGradient" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0%" stopColor="rgba(255, 215, 0, 0.08)" stopOpacity="1" />
-            <Stop offset="100%" stopColor="rgba(255, 215, 0, 0.02)" stopOpacity="1" />
-          </LinearGradient>
-          
-          {/* Center Circle Gold Glow */}
-          <RadialGradient id="centerGradient" cx="50%" cy="50%" r="50%">
-            <Stop offset="0%" stopColor="rgba(255, 215, 0, 0.06)" stopOpacity="1" />
-            <Stop offset="100%" stopColor="rgba(255, 215, 0, 0.15)" stopOpacity="1" />
-          </RadialGradient>
-        </Defs>
-
-        {/* Main Pitch Background - Premium Black */}
+        {/* Main Pitch Background - Clean Black */}
         <Rect
           x={0}
           y={0}
           width={width}
           height={height}
-          fill="url(#pitchGradient)"
-          rx={8}
-          ry={8}
-        />
-        
-        {/* Subtle Gold Glow Overlay */}
-        <Rect
-          x={0}
-          y={0}
-          width={width}
-          height={height}
-          fill="url(#pitchGlow)"
+          fill="#000000"
           rx={8}
           ry={8}
         />
 
         {/* Professional Pitch Markings */}
         
-        {/* Outer Border - Gold with Shadow Effect */}
-        {/* Shadow layer */}
-        <Rect
-          x={5}
-          y={5}
-          width={width - 10}
-          height={height - 10}
-          fill="none"
-          stroke="#FFD700"
-          strokeWidth={4}
-          rx={4}
-          ry={4}
-          opacity={0.2}
-        />
-        {/* Main border */}
+        {/* Outer Border - Clean Gold */}
         <Rect
           x={4}
           y={4}
@@ -95,54 +42,32 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
           height={height - 8}
           fill="none"
           stroke="#FFD700"
-          strokeWidth={2.5}
+          strokeWidth={2}
           rx={4}
           ry={4}
-          opacity={0.7}
+          opacity={0.8}
         />
 
-        {/* Center Line - Gold with Glow */}
-        {/* Glow layer */}
+        {/* Center Line - Clean Gold */}
         <Line
           x1={0}
           y1={height / 2}
           x2={width}
           y2={height / 2}
           stroke="#FFD700"
-          strokeWidth={5}
-          opacity={0.2}
-        />
-        {/* Main line */}
-        <Line
-          x1={0}
-          y1={height / 2}
-          x2={width}
-          y2={height / 2}
-          stroke="#FFD700"
-          strokeWidth={2.5}
-          opacity={0.7}
+          strokeWidth={2}
+          opacity={0.8}
         />
         
-        {/* Enhanced Center Circle with Gold */}
-        {/* Glow layer */}
+        {/* Center Circle - Clean Gold */}
         <Circle
           cx={width / 2}
           cy={height / 2}
           r={width * 0.12}
-          fill="url(#centerGradient)"
+          fill="none"
           stroke="#FFD700"
-          strokeWidth={5}
-          opacity={0.2}
-        />
-        {/* Main circle */}
-        <Circle
-          cx={width / 2}
-          cy={height / 2}
-          r={width * 0.12}
-          fill="url(#centerGradient)"
-          stroke="#FFD700"
-          strokeWidth={2.5}
-          opacity={0.7}
+          strokeWidth={2}
+          opacity={0.8}
         />
         
         {/* Center Spot - Gold */}
@@ -162,7 +87,7 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
           y={0}
           width={width * 0.5}
           height={height * 0.18}
-          fill="url(#goalGradient)"
+          fill="none"
           stroke="#FFD700"
           strokeWidth={2}
           opacity={0.5}
@@ -186,7 +111,7 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
           y={height * 0.82}
           width={width * 0.5}
           height={height * 0.18}
-          fill="url(#goalGradient)"
+          fill="none"
           stroke="#FFD700"
           strokeWidth={2}
           opacity={0.5}

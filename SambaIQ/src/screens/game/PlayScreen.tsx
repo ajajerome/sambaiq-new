@@ -9,8 +9,7 @@ import {
   Dimensions 
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import { FootballIcon, StarIcon, TrophyIcon, PlayIcon } from '../../components/common/FlatIcons';
+import { FootballIcon, StarIcon, TrophyIcon, PlayIcon, TimeIcon, TeamIcon, CheckCircleIcon } from '../../components/common/FlatIcons';
 import PremiumTheme from '../../styles/PremiumTheme';
 import { NEW_INTELLIGENT_SCENARIOS } from '../../data/newIntelligentScenarios';
 
@@ -60,10 +59,10 @@ const PlayScreen: React.FC<PlayScreenProps> = ({ navigation }) => {
   };
 
   const categories = [
-    { id: 'all', title: 'Alla Scenarios', icon: 'list' },
-    { id: 'beginners', title: 'Nybörjare (7-9)', icon: 'star' },
-    { id: 'intermediate', title: 'Mellan (10-12)', icon: 'trophy' },
-    { id: 'advanced', title: 'Avancerad (13-16)', icon: 'flame' }
+    { id: 'all', title: 'Alla Scenarios', IconComponent: FootballIcon },
+    { id: 'beginners', title: 'Nybörjare (7-9)', IconComponent: StarIcon },
+    { id: 'intermediate', title: 'Mellan (10-12)', IconComponent: TrophyIcon },
+    { id: 'advanced', title: 'Avancerad (13-16)', IconComponent: PlayIcon }
   ];
 
   const getDifficultyColor = (difficulty: number) => {
@@ -127,24 +126,24 @@ const PlayScreen: React.FC<PlayScreenProps> = ({ navigation }) => {
       <View style={styles.cardFooter}>
         <View style={styles.cardStats}>
           <View style={styles.statItem}>
-            <Ionicons name="trophy" size={16} color="#FFD700" />
+            <TrophyIcon size={16} color={PremiumTheme.colors.gold.bright} />
             <Text style={styles.statText}>{scenario.xp} XP</Text>
           </View>
           <View style={styles.statItem}>
-            <Ionicons name="time" size={16} color="#666" />
+            <TimeIcon size={16} color={PremiumTheme.colors.text.secondary} />
             <Text style={styles.statText}>{scenario.estimatedTime} min</Text>
           </View>
           <View style={styles.statItem}>
-            <Ionicons name="people" size={16} color="#666" />
+            <TeamIcon size={16} color={PremiumTheme.colors.text.secondary} />
             <Text style={styles.statText}>{scenario.completedBy}% klarade</Text>
           </View>
         </View>
         
         <View style={styles.playButton}>
           {scenario.isCompleted ? (
-            <Ionicons name="checkmark-circle" size={24} color="#00B04F" />
+            <CheckCircleIcon size={24} color={PremiumTheme.colors.gold.bright} />
           ) : (
-            <Ionicons name="play-circle" size={24} color="#00B04F" />
+            <PlayIcon size={24} color={PremiumTheme.colors.gold.bright} />
           )}
         </View>
       </View>
@@ -178,10 +177,9 @@ const PlayScreen: React.FC<PlayScreenProps> = ({ navigation }) => {
               ]}
               onPress={() => setSelectedCategory(category.id)}
             >
-              <Ionicons 
-                name={category.icon as any} 
+              <category.IconComponent 
                 size={20} 
-                color={selectedCategory === category.id ? '#fff' : '#666'} 
+                color={selectedCategory === category.id ? '#000' : PremiumTheme.colors.text.secondary} 
               />
               <Text style={[
                 styles.categoryTabText,

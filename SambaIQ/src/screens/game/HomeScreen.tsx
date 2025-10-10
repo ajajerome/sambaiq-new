@@ -9,8 +9,7 @@ import {
   ScrollView
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import { PlayIcon, CalendarIcon, TeamIcon, StarIcon, TrophyIcon, FootballIcon } from '../../components/common/FlatIcons';
+import { PlayIcon, CalendarIcon, TeamIcon, StarIcon, TrophyIcon, FootballIcon, ArrowRightIcon } from '../../components/common/FlatIcons';
 import ProgressHeader from '../../components/common/ProgressHeader';
 import LevelUpModal from '../../components/common/LevelUpModal';
 import { UserProgress } from '../../data/progression';
@@ -194,7 +193,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                 <Text style={styles.actionTitle}>{action.title}</Text>
                 <Text style={styles.actionSubtitle}>{action.subtitle}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={PremiumTheme.colors.gold.bright} />
+              <ArrowRightIcon size={20} color={PremiumTheme.colors.gold.bright} />
             </TouchableOpacity>
           ))}
         </View>

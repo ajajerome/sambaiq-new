@@ -1,5 +1,4 @@
 import React from 'react';
-import { Text } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -14,6 +13,9 @@ import DrawingGameScreen from '../components/common/DrawingGameScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
 import FriendsScreen from '../screens/social/FriendsScreen';
 import LeaderboardScreen from '../screens/social/LeaderboardScreen';
+
+// Premium Icons
+import { HomeIcon, FootballIcon, UserIcon, TeamIcon } from '../components/common/FlatIcons';
 
 import { RootStackParamList, MainTabParamList, PlayStackParamList } from '../types';
 import PremiumTheme from '../styles/PremiumTheme';
@@ -62,28 +64,29 @@ function MainTabNavigator() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         tabBarIcon: ({ focused, color, size }) => {
-          let emoji: string;
-
+          const iconSize = size - 4; // Slightly smaller for better fit
+          
           if (route.name === 'Home') {
-            emoji = focused ? '🏠' : '🏡';
+            return <HomeIcon size={iconSize} color={color} />;
           } else if (route.name === 'Play') {
-            emoji = focused ? '⚽' : '🏈';
+            return <FootballIcon size={iconSize} color={color} />;
           } else if (route.name === 'Profile') {
-            emoji = focused ? '👤' : '👥';
+            return <UserIcon size={iconSize} color={color} />;
           } else if (route.name === 'Friends') {
-            emoji = focused ? '👥' : '👫';
-          } else {
-            emoji = '🏠';
+            return <TeamIcon size={iconSize} color={color} />;
           }
-
-          return <Text style={{ fontSize: size * 0.8, color }}>{emoji}</Text>;
+          
+          return <HomeIcon size={iconSize} color={color} />;
         },
-        tabBarActiveTintColor: PremiumTheme.accent,
-        tabBarInactiveTintColor: PremiumTheme.text.tertiary,
+        tabBarActiveTintColor: PremiumTheme.colors.gold.bright,
+        tabBarInactiveTintColor: PremiumTheme.colors.text.tertiary,
         tabBarStyle: {
-          backgroundColor: PremiumTheme.surface,
+          backgroundColor: PremiumTheme.colors.primary.charcoal,
           borderTopWidth: 1,
-          borderTopColor: PremiumTheme.ui.cardBorder,
+          borderTopColor: 'rgba(255, 215, 0, 0.2)',
+          paddingTop: 8,
+          paddingBottom: 8,
+          height: 60,
         },
         headerShown: false,
       })}

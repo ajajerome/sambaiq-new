@@ -428,6 +428,83 @@ export const RefreshIcon: React.FC<IconProps> = ({
   </Svg>
 );
 
+// ➡️ ARROW RIGHT ICON
+export const ArrowRightIcon: React.FC<IconProps> = ({ 
+  size = 24, 
+  color = '#FFD700' 
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path
+      d="M9,6 L15,12 L9,18"
+      stroke={color}
+      strokeWidth="2.5"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+// ⏱️ TIME ICON
+export const TimeIcon: React.FC<IconProps> = ({ 
+  size = 24, 
+  color = '#FFD700' 
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Circle 
+      cx="12" 
+      cy="12" 
+      r="9" 
+      fill="none" 
+      stroke={color} 
+      strokeWidth="2.5"
+    />
+    <Path
+      d="M12,6 L12,12 L16,14"
+      stroke={color}
+      strokeWidth="2.5"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+// ✓ CHECK CIRCLE ICON
+export const CheckCircleIcon: React.FC<IconProps> = ({ 
+  size = 24, 
+  color = '#FFD700' 
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Circle 
+      cx="12" 
+      cy="12" 
+      r="10" 
+      fill={color}
+      opacity="0.2"
+    />
+    <Circle 
+      cx="12" 
+      cy="12" 
+      r="10" 
+      fill="none" 
+      stroke={color} 
+      strokeWidth="2.5"
+    />
+    <Path
+      d="M8,12 L11,15 L16,9"
+      stroke={color}
+      strokeWidth="2.5"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
+
+// Alias for ProfileIcon
+export const UserIcon = ProfileIcon;
+
 export default {
   FootballIcon,
   TrophyIcon,
@@ -438,6 +515,7 @@ export default {
   HomeIcon,
   PlayIcon,
   ProfileIcon,
+  UserIcon,
   RankIcon,
   MessageIcon,
   SettingsIcon,
@@ -449,5 +527,8 @@ export default {
   CheckIcon,
   CloseIcon,
   RefreshIcon,
+  ArrowRightIcon,
+  TimeIcon,
+  CheckCircleIcon,
 };
 
