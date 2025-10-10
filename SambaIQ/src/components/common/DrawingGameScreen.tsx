@@ -77,6 +77,12 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   })).current;
   const ballRotation = useRef(new Animated.Value(0)).current;
   
+  // 👤 Player fade-in animation (for positioning scenarios)
+  const [playerRenderOpacity, setPlayerRenderOpacity] = useState<number>(
+    scenario.type === 'theory_practice' ? 0 : 1  // Start hidden for positioning
+  );
+  const [playerFinalPosition, setPlayerFinalPosition] = useState(scenario.setup.playerPosition);
+  
   // Hämta användarprofil
   useEffect(() => {
     const loadUserProfile = async () => {
@@ -323,6 +329,31 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     console.log('  Valid:', result.valid);
     console.log('  Score:', result.score);
     console.log('  Feedback:', result.feedback);
+    
+    // 👤 For positioning scenarios: Animate player to drawn position
+    if (scenario.type === 'theory_practice' && result.valid && pathPoints.length > 0) {
+      const centerX = pathPoints.reduce((sum, p) => sum + p.x, 0) / pathPoints.length;
+      const centerY = pathPoints.reduce((sum, p) => sum + p.y, 0) / pathPoints.length;
+      const centerPercent = {
+        x: (centerX / PITCH_WIDTH) * 100,
+        y: (centerY / PITCH_HEIGHT) * 100
+      };
+      
+      setPlayerFinalPosition(centerPercent);
+      
+      // Fade in player at drawn position (smooth transition)
+      setTimeout(() => {
+        let opacity = 0;
+        const fadeInterval = setInterval(() => {
+          opacity += 0.05;
+          if (opacity >= 1) {
+            opacity = 1;
+            clearInterval(fadeInterval);
+          }
+          setPlayerRenderOpacity(opacity);
+        }, 20); // 20ms * 20 steps = 400ms total
+      }, 100); // Small delay to ensure position is updated first
+    }
     
     // Show result after both complete (no additional delay needed)
     setGameState(result.valid ? 'success' : 'fail');
@@ -682,6 +713,10 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       y: scenario.setup.ballPosition.y
     });
     ballRotation.setValue(0);
+    
+    // 👤 Reset player opacity and position (for positioning scenarios)
+    setPlayerRenderOpacity(scenario.type === 'theory_practice' ? 0 : 1);
+    setPlayerFinalPosition(scenario.setup.playerPosition);
   };
 
   const nextScenario = () => {
@@ -872,15 +907,16 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         size={12}
       />
       
-      {/* User's player */}
+      {/* User's player - with fade-in animation for positioning scenarios */}
       <Player
-        x={PITCH_WIDTH * scenario.setup.playerPosition.x / 100}
-        y={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100}
+        x={PITCH_WIDTH * playerFinalPosition.x / 100}
+        y={PITCH_HEIGHT * playerFinalPosition.y / 100}
         number={userNumber}
         color={userColor}
         size={14}
         isUser={true}
         hasBall={ballHolder?.type === 'player' && !isAnimatingBall}
+        opacity={playerRenderOpacity}
       />
       
       {/* Teammates (samma färg som användaren) */}

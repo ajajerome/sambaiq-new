@@ -11,6 +11,7 @@ export interface PlayerProps {
   isUser?: boolean; // Är detta användarens spelare?
   isOpponent?: boolean; // Är detta en motståndare?
   hasBall?: boolean; // ⚽ Visar boll bredvid spelaren
+  opacity?: number; // 👻 Opacity för fade-in animations (0-1)
 }
 
 /**
@@ -32,7 +33,8 @@ const Player: React.FC<PlayerProps> = ({
   size = 12,
   isUser = false,
   isOpponent = false,
-  hasBall = false
+  hasBall = false,
+  opacity = 1
 }) => {
   // Använd röd färg för motståndare
   const playerColor = isOpponent ? '#FF3B30' : color;
@@ -42,7 +44,7 @@ const Player: React.FC<PlayerProps> = ({
   const ballSize = size * 0.75;   // Bollen lite mindre än spelaren
   
   return (
-    <G pointerEvents="none">
+    <G pointerEvents="none" opacity={opacity}>
       {/* ⚽ Ball holder ring (subtil guld ring för den som har bollen) */}
       {hasBall && (
         <Circle
