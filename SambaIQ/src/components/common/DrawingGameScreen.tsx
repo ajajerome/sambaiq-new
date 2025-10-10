@@ -11,7 +11,7 @@ import {
   Vibration
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Rect, Circle, Line, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Rect, Circle, Line, Path, Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import ConfettiCannon from 'react-native-confetti-cannon';
 import DrawingCanvas from './DrawingCanvas';
 import QuestionScreen from './QuestionScreen';
@@ -949,6 +949,54 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         hasBall={ballHolder?.type === 'player' && !isAnimatingBall}
         opacity={playerRenderOpacity}
       />
+      
+      {/* 🎯 POSITIONERING: Minimal visual guide - Ingen spoiler! */}
+      {scenario.type === 'theory_practice' && gameState === 'drawing' && (
+        <>
+          {/* 1. "DU ÄR HÄR" label på användarens spelare - Löser "Vart är jag?"-problemet */}
+          <Rect
+            x={PITCH_WIDTH * scenario.setup.playerPosition.x / 100 - 35}
+            y={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100 - 40}
+            width={70}
+            height={22}
+            fill={PremiumTheme.colors.primary}
+            rx={11}
+            ry={11}
+            opacity={0.95}
+          />
+          <SvgText
+            x={PITCH_WIDTH * scenario.setup.playerPosition.x / 100}
+            y={PITCH_HEIGHT * scenario.setup.playerPosition.y / 100 - 24}
+            fontSize={12}
+            fontWeight="bold"
+            fill="#FFF"
+            textAnchor="middle"
+          >
+            DU ÄR HÄR
+          </SvgText>
+          
+          {/* 2. Instruktionstext - Generisk, ingen spoiler */}
+          <Rect
+            x={PITCH_WIDTH * 0.1}
+            y={PITCH_HEIGHT * 0.92}
+            width={PITCH_WIDTH * 0.8}
+            height={30}
+            fill="rgba(0,0,0,0.75)"
+            rx={15}
+            ry={15}
+          />
+          <SvgText
+            x={PITCH_WIDTH * 0.5}
+            y={PITCH_HEIGHT * 0.935 + 10}
+            fontSize={13}
+            fontWeight="600"
+            fill={PremiumTheme.colors.yellow}
+            textAnchor="middle"
+          >
+            ⭕ Rita en cirkel där du ska positionera dig
+          </SvgText>
+        </>
+      )}
       
       {/* Teammates (samma färg som användaren) */}
       {scenario.setup.teammates?.map((teammate, index) => (

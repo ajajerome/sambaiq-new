@@ -147,9 +147,9 @@ export const scenario_avoid_defender: ScenarioType = {
  */
 export const scenario_when_to_shoot: ScenarioType = {
   id: 'scenario_when_to_shoot',
-  type: 'theory_practice',
-  title: '🎯 När ska du skjuta?',
-  description: 'Lär dig att välja rätt tillfälle att skjuta!',
+  type: 'passing',  // ✅ ÄNDRAT: Passa till Oscar, inte rita cirkel!
+  title: '🎯 Passa till Oscar!',
+  description: 'En försvarare blockerar. Passa till Oscar som är fri!',
   ageGroup: 'U9',
   difficulty: 2,
   xp: 75,
@@ -162,38 +162,16 @@ export const scenario_when_to_shoot: ScenarioType = {
   },
   
   setup: {
-    // 🎯 FÖRSVARARE BLOCKERAR SKOTT - Oscar fri på sidan!
+    // 🎯 PASSA TILL OSCAR - Försvarare blockerar dig!
     playerPosition: { x: 50, y: 25 },           // Du med bollen centralt
     ballPosition: { x: 50, y: 25 },
     goalkeeperPosition: { x: 50, y: 5 },
-    targetArea: { x: 50, y: 15, radius: 15 },
+    targetArea: { x: 70, y: 18, radius: 15 },   // ✅ Oscar's position (större radius för U9)
     teammates: [
-      { id: 'tm1', name: 'Oscar', position: { x: 70, y: 18 } }  // FRI på höger sida!
+      { id: 'oscar', name: 'Oscar', position: { x: 70, y: 18 }, isFree: true }  // FRI på höger sida!
     ],
     opponents: [
       { id: 'op1', position: { x: 50, y: 15 } }  // BLOCKERAR din väg rakt fram!
-    ]
-  },
-  
-  question: {
-    text: 'Du har bollen framför målet. En försvarare står mellan dig och målet. Vad gör du?',
-    context: 'Beslut i anfallsspel - Skjut eller passa?',
-    options: [
-      {
-        text: '⚽ Skjut direkt på målet',
-        correct: false,
-        explanation: 'Försvararen blockerar din väg! Bollen träffar hen.'
-      },
-      {
-        text: '🤝 Passa till Oscar som är fri',
-        correct: true,
-        explanation: 'Smart! Oscar är fri och har bättre vinkel till målet!'
-      },
-      {
-        text: '🏃 Dribble mot försvararen',
-        correct: false,
-        explanation: 'För riskabelt när du har en fri lagkamrat!'
-      }
     ]
   },
   
@@ -366,10 +344,10 @@ export const scenario_false_nine: ScenarioType = {
   
   setup: {
     // 🧠 FALSK 9:A - Anfallare DRA DJUPT, backar följer = utrymme bakom!
-    playerPosition: { x: 50, y: 22 },          // START framme (9:a position)
+    playerPosition: { x: 50, y: 22 },          // START framme (9:a position) - DU ÄR HÄR!
     ballPosition: { x: 50, y: 70 },            // Bollen långt bak
     goalkeeperPosition: { x: 50, y: 5 },
-    targetArea: { x: 50, y: 50, radius: 15 },  // Ska dra hit (djupt)
+    targetArea: { x: 50, y: 50, radius: 20 },  // ✅ Ska dra hit (djupt) - STOR RADIUS!
     teammates: [
       { id: 'winger_l', name: 'Vänsterytter', position: { x: 25, y: 35 } },  // Yttrar
       { id: 'winger_r', name: 'Högerytter', position: { x: 75, y: 35 } }     // Yttrar
@@ -382,7 +360,7 @@ export const scenario_false_nine: ScenarioType = {
   
   question: {
     text: 'Du är anfallare (9:a). Backarna täcker dig tätt. Hur skapar du utrymme för yttrarna?',
-    context: 'Avancerad taktik: Falsk 9:a',
+    context: 'Avancerad taktik: Falsk 9:a. Efter rätt svar - RITA EN CIRKEL där du ska springa!',
     options: [
       {
         text: 'Stanna framme och vänta på bollen',
@@ -390,9 +368,9 @@ export const scenario_false_nine: ScenarioType = {
         explanation: 'Då har backarna lätt att täcka både dig OCH yttrarna.'
       },
       {
-        text: 'Dra djupt mot mittfältet',
+        text: '✅ Dra djupt mot mittfältet',
         correct: true,
-        explanation: 'Perfekt! Nu måste backarna välja: Följa dig (öppnar utrymme bakom) eller stanna (du får bollen fri)!'
+        explanation: 'Rätt! Nu ska du RITA EN CIRKEL i mittfältet där du springer! Dra bakåt från din nuvarande position.'
       },
       {
         text: 'Spring mot sidan',
