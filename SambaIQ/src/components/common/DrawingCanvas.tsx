@@ -12,7 +12,7 @@ interface Point {
 interface DrawingCanvasProps {
   width: number;
   height: number;
-  onDrawingComplete: (path: string, type: 'line' | 'circle' | 'arrow') => void;
+  onDrawingComplete: (path: string, type: 'line' | 'circle' | 'arrow', drawSpeed?: number) => void;
   disabled?: boolean;
 }
 
@@ -26,6 +26,7 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   const [isDrawing, setIsDrawing] = useState(false);
   const [startPoint, setStartPoint] = useState<Point | null>(null);
   const pathRef = useRef<string>('');
+  const drawStartTime = useRef<number>(0);  // ⚡ Track draw speed
 
   const panResponder = PanResponder.create({
     onStartShouldSetPanResponder: () => !disabled,
@@ -39,6 +40,9 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
       
       setStartPoint(point);
       setIsDrawing(true);
+      
+      // ⚡ Start timing
+      drawStartTime.current = Date.now();
       
       // Start new path
       pathRef.current = `M${locationX},${locationY}`;
@@ -93,14 +97,19 @@ const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
         // ✅ Valid drawing - proceed with validation
         console.log(`✅ Valid drawing detected (${Math.round(totalDistance)}px, ${points.length} points)`);
         
+        // ⚡ Calculate draw speed (pixels per second)
+        const drawTime = (Date.now() - drawStartTime.current) / 1000; // seconds
+        const drawSpeed = totalDistance / drawTime; // pixels per second
+        console.log(`⚡ Draw speed: ${Math.round(drawSpeed)} px/s (${drawTime.toFixed(2)}s)`);
+        
         // ⚡ Haptic feedback on drawing complete
         Vibration.vibrate(30);  // Short vibration (30ms)
         
         // Analyze the drawn path to determine type
         const drawingType = analyzeDrawing(pathRef.current, startPoint);
         
-        // Call callback with completed drawing
-        onDrawingComplete(pathRef.current, drawingType);
+        // Call callback with completed drawing AND draw speed
+        onDrawingComplete(pathRef.current, drawingType, drawSpeed);
         
         // Clear current path
         setCurrentPath('');

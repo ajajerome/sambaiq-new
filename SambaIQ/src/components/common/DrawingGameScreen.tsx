@@ -143,16 +143,21 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     setGameState('drawing');
   };
 
-  const handleDrawingComplete = (path: string, type: 'line' | 'circle' | 'arrow') => {
+  const handleDrawingComplete = (path: string, type: 'line' | 'circle' | 'arrow', drawSpeed?: number) => {
     // Add the new drawing to our collection
     setDrawnPaths(prev => [...prev, { path, type }]);
     
+    // Store draw speed for ball animation
+    if (drawSpeed) {
+      console.log(`⚡ Received draw speed: ${Math.round(drawSpeed)} px/s`);
+    }
+    
     // Analyze the drawing based on scenario type
-    analyzeDrawing(path, type);
+    analyzeDrawing(path, type, drawSpeed);
   };
   
   // ⚽ ANIMATE BALL (runs parallel to validation)
-  const animateBall = (pathPoints: { x: number; y: number }[]): Promise<void> => {
+  const animateBall = (pathPoints: { x: number; y: number }[], drawSpeed?: number): Promise<void> => {
     return new Promise((resolve) => {
       if (pathPoints.length < 2) {
         resolve();
@@ -187,6 +192,17 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         totalDistance += Math.sqrt(dx * dx + dy * dy);
       }
       
+      // ⚡ Adjust animation speed based on draw speed
+      // drawSpeed: 100-300 px/s = slow, 300-800 = normal, 800+ = fast
+      let baseAnimationTime = 1000; // Default: 1 second
+      if (drawSpeed) {
+        // Faster draw = faster animation (but not too fast)
+        // Map 100-1000 px/s to 1.2s-0.5s animation time
+        const speedFactor = Math.max(0.5, Math.min(1.5, 1000 / drawSpeed));
+        baseAnimationTime = 1000 * speedFactor;
+        console.log(`⚡ Animation time: ${baseAnimationTime.toFixed(0)}ms (speed factor: ${speedFactor.toFixed(2)})`);
+      }
+      
       // Create animation sequence for each segment
       const animations: Animated.CompositeAnimation[] = [];
       let currentRotation = 0;
@@ -200,8 +216,8 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         const dy = end.y - start.y;
         const segmentDistance = Math.sqrt(dx * dx + dy * dy);
         
-        // Duration proportional to segment length (total ~1 second)
-        const segmentDuration = (segmentDistance / totalDistance) * 1000;
+        // Duration proportional to segment length (using baseAnimationTime)
+        const segmentDuration = (segmentDistance / totalDistance) * baseAnimationTime;
         
         // Position and rotation animations for this segment
         const segmentAnim = Animated.parallel([
@@ -493,7 +509,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   };
 
   // ✅ DRAWING VALIDATION: Analyze if drawn path matches target
-  const analyzeDrawing = async (path: string, type: 'line' | 'circle' | 'arrow') => {
+  const analyzeDrawing = async (path: string, type: 'line' | 'circle' | 'arrow', drawSpeed?: number) => {
     setGameState('animating');
     
     // Extract key points from the SVG path
@@ -864,7 +880,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         color={userColor}
         size={14}
         isUser={true}
-        hasBall={ballHolder?.type === 'player'}
+        hasBall={ballHolder?.type === 'player' && !isAnimatingBall}
       />
       
       {/* Teammates (samma färg som användaren) */}
@@ -876,7 +892,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
           number={index + 7}
           color={userColor}
           size={12}
-          hasBall={ballHolder?.type === 'teammate' && ballHolder.id === teammate.id}
+          hasBall={ballHolder?.type === 'teammate' && ballHolder.id === teammate.id && !isAnimatingBall}
         />
       ))}
       
@@ -890,7 +906,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
           color="#FF3B30"
           size={12}
           isOpponent={true}
-          hasBall={ballHolder?.type === 'opponent' && ballHolder.id === opponent.id}
+          hasBall={ballHolder?.type === 'opponent' && ballHolder.id === opponent.id && !isAnimatingBall}
         />
       ))}
       
