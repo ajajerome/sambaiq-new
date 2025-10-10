@@ -54,18 +54,28 @@ const createLegacyScenarioFromMultiStep = (multiScenario: any): any => {
   const userPlayerZone = userPlayerConfig.zone;
   const userPlayerCoords = getZoneCoordinates(userPlayerZone);
   
-  // Get teammates and opponents
-  const teammates = multiScenario.pitchContext.playerConfiguration.teammates.map((t: any) => ({
-    x: getZoneCoordinates(t.zone).x,
-    y: getZoneCoordinates(t.zone).y,
-    role: t.role
-  }));
+  // Ensure coordinates are numbers
+  const playerX = Number(userPlayerCoords.x) || 50;
+  const playerY = Number(userPlayerCoords.y) || 50;
   
-  const opponents = multiScenario.pitchContext.playerConfiguration.opponents.map((o: any) => ({
-    x: getZoneCoordinates(o.zone).x,
-    y: getZoneCoordinates(o.zone).y,
-    role: o.role
-  }));
+  // Get teammates and opponents
+  const teammates = multiScenario.pitchContext.playerConfiguration.teammates.map((t: any) => {
+    const coords = getZoneCoordinates(t.zone);
+    return {
+      x: Number(coords.x) || 50,
+      y: Number(coords.y) || 50,
+      role: t.role
+    };
+  });
+  
+  const opponents = multiScenario.pitchContext.playerConfiguration.opponents.map((o: any) => {
+    const coords = getZoneCoordinates(o.zone);
+    return {
+      x: Number(coords.x) || 50,
+      y: Number(coords.y) || 50,
+      role: o.role
+    };
+  });
   
   return {
     id: multiScenario.id,
@@ -76,8 +86,8 @@ const createLegacyScenarioFromMultiStep = (multiScenario: any): any => {
     xp: multiScenario.xpRewards.baseXP,
     ageGroup: multiScenario.ageGroup,
     setup: {
-      playerPosition: { x: userPlayerCoords.x, y: userPlayerCoords.y },
-      ballPosition: { x: userPlayerCoords.x, y: userPlayerCoords.y },
+      playerPosition: { x: playerX, y: playerY },
+      ballPosition: { x: playerX, y: playerY },
       teammates,
       opponents,
       targetArea: { x: 50, y: 70, radius: 15 } // Dummy target
@@ -135,8 +145,8 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   // ⚽ Ball animation state
   const [isAnimatingBall, setIsAnimatingBall] = useState(false);
   const ballAnimPosition = useRef(new Animated.ValueXY({
-    x: scenario.setup.ballPosition.x,
-    y: scenario.setup.ballPosition.y
+    x: scenario.setup?.ballPosition?.x || 50,
+    y: scenario.setup?.ballPosition?.y || 50
   })).current;
   const ballRotation = useRef(new Animated.Value(0)).current;
   
@@ -144,7 +154,10 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   const [playerRenderOpacity, setPlayerRenderOpacity] = useState<number>(
     scenario.type === 'theory_practice' ? 0 : 1  // Start hidden for positioning
   );
-  const [playerFinalPosition, setPlayerFinalPosition] = useState(scenario.setup.playerPosition);
+  const [playerFinalPosition, setPlayerFinalPosition] = useState({
+    x: scenario.setup?.playerPosition?.x || 50,
+    y: scenario.setup?.playerPosition?.y || 50
+  });
   
   // 🎉 Confetti animation ref
   const confettiRef = useRef<any>(null);
