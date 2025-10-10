@@ -184,7 +184,18 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     
     // Validate with ValidationAI
     console.log('🎯 Running ValidationAI...');
-    const result = validationAI.validate(drawing, questionContext);
+    
+    // Get player context for progression
+    const playerContext = await getPlayerContext();
+    
+    // Await the validation result!
+    const result = await validationAI.validate(
+      drawing, 
+      questionContext, 
+      scenario.id,
+      playerContext
+    );
+    
     setValidationResult(result);
     
     console.log('📊 ValidationAI Result:', result);

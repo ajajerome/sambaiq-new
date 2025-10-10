@@ -623,11 +623,13 @@ export class ValidationAI {
    * Check if point is within any of the given zones
    */
   private isPointInZones(point: PercentCoordinate, zones: PercentCoordinate[]): boolean {
-    const tolerance = 15; // 15% tolerance
+    const tolerance = 20; // 20% tolerance (was 15, increased for shooting scenarios)
     
     return zones.some(zone => {
       const distance = this.calculateDistance(point, zone);
-      return distance <= tolerance;
+      const isInZone = distance <= tolerance;
+      console.log(`🎯 Distance check: point(${point.x.toFixed(1)}, ${point.y.toFixed(1)}) → zone(${zone.x}, ${zone.y}) = ${distance.toFixed(1)} (tolerance: ${tolerance}, match: ${isInZone})`);
+      return isInZone;
     });
   }
   
