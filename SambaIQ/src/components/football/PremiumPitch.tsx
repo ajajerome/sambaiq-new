@@ -8,7 +8,6 @@ import Svg, {
   Rect, 
   Circle, 
   Line, 
-  Ellipse,
   Path
 } from 'react-native-svg';
 
@@ -48,17 +47,6 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
             <Stop offset="0%" stopColor="rgba(255, 215, 0, 0.06)" stopOpacity="1" />
             <Stop offset="100%" stopColor="rgba(255, 215, 0, 0.15)" stopOpacity="1" />
           </RadialGradient>
-          
-          {/* Line Glow Effect */}
-          <filter id="goldGlow" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="1.5" result="blur" />
-            <feFlood floodColor="#FFD700" floodOpacity="0.4" />
-            <feComposite in2="blur" operator="in" result="glow" />
-            <feMerge>
-              <feMergeNode in="glow" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </Defs>
 
         {/* Main Pitch Background - Premium Black */}
@@ -85,7 +73,21 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
 
         {/* Professional Pitch Markings */}
         
-        {/* Outer Border - Gold Glow */}
+        {/* Outer Border - Gold with Shadow Effect */}
+        {/* Shadow layer */}
+        <Rect
+          x={5}
+          y={5}
+          width={width - 10}
+          height={height - 10}
+          fill="none"
+          stroke="#FFD700"
+          strokeWidth={4}
+          rx={4}
+          ry={4}
+          opacity={0.2}
+        />
+        {/* Main border */}
         <Rect
           x={4}
           y={4}
@@ -97,10 +99,20 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
           rx={4}
           ry={4}
           opacity={0.7}
-          filter="url(#goldGlow)"
         />
 
-        {/* Center Line - Gold Glow */}
+        {/* Center Line - Gold with Glow */}
+        {/* Glow layer */}
+        <Line
+          x1={0}
+          y1={height / 2}
+          x2={width}
+          y2={height / 2}
+          stroke="#FFD700"
+          strokeWidth={5}
+          opacity={0.2}
+        />
+        {/* Main line */}
         <Line
           x1={0}
           y1={height / 2}
@@ -109,10 +121,20 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
           stroke="#FFD700"
           strokeWidth={2.5}
           opacity={0.7}
-          filter="url(#goldGlow)"
         />
         
         {/* Enhanced Center Circle with Gold */}
+        {/* Glow layer */}
+        <Circle
+          cx={width / 2}
+          cy={height / 2}
+          r={width * 0.12}
+          fill="url(#centerGradient)"
+          stroke="#FFD700"
+          strokeWidth={5}
+          opacity={0.2}
+        />
+        {/* Main circle */}
         <Circle
           cx={width / 2}
           cy={height / 2}
@@ -121,7 +143,6 @@ const PremiumPitch: React.FC<PremiumPitchProps> = ({ width, height, children }) 
           stroke="#FFD700"
           strokeWidth={2.5}
           opacity={0.7}
-          filter="url(#goldGlow)"
         />
         
         {/* Center Spot - Gold */}
