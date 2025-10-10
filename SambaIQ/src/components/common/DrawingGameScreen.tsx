@@ -87,6 +87,44 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       setUseValidationAI(false); // Fallback to old validation
     }
   }, [scenario.id]);
+  
+  // ⚽ Determine who has the ball
+  const getBallHolder = (): { type: 'player' | 'teammate' | 'opponent'; id: string } | null => {
+    const ballPos = scenario.setup.ballPosition;
+    const threshold = 2; // Position match threshold
+    
+    // Check if user player has ball
+    const playerPos = scenario.setup.playerPosition;
+    if (
+      Math.abs(ballPos.x - playerPos.x) < threshold &&
+      Math.abs(ballPos.y - playerPos.y) < threshold
+    ) {
+      return { type: 'player', id: 'user' };
+    }
+    
+    // Check teammates
+    for (const teammate of scenario.setup.teammates || []) {
+      if (teammate.hasBall || 
+          (Math.abs(ballPos.x - teammate.position.x) < threshold &&
+           Math.abs(ballPos.y - teammate.position.y) < threshold)) {
+        return { type: 'teammate', id: teammate.id };
+      }
+    }
+    
+    // Check opponents
+    for (const opponent of scenario.setup.opponents || []) {
+      if (opponent.hasBall || 
+          (Math.abs(ballPos.x - opponent.position.x) < threshold &&
+           Math.abs(ballPos.y - opponent.position.y) < threshold)) {
+        return { type: 'opponent', id: opponent.id };
+      }
+    }
+    
+    // Ball is loose (no holder)
+    return null;
+  };
+  
+  const ballHolder = getBallHolder();
 
   const handleQuestionCorrect = () => {
     setGameState('drawing');
@@ -695,6 +733,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         color={userColor}
         size={14}
         isUser={true}
+        hasBall={ballHolder?.type === 'player'}
       />
       
       {/* Teammates (samma färg som användaren) */}
@@ -706,6 +745,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
           number={index + 7}
           color={userColor}
           size={12}
+          hasBall={ballHolder?.type === 'teammate' && ballHolder.id === teammate.id}
         />
       ))}
       
@@ -719,18 +759,21 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
           color="#FF3B30"
           size={12}
           isOpponent={true}
+          hasBall={ballHolder?.type === 'opponent' && ballHolder.id === opponent.id}
         />
       ))}
       
-      {/* Ball */}
-      <Circle
-        cx={PITCH_WIDTH * scenario.setup.ballPosition.x / 100}
-        cy={PITCH_HEIGHT * scenario.setup.ballPosition.y / 100}
-        r={8}
-        fill="#fff"
-        stroke="#000"
-        strokeWidth={1}
-      />
+      {/* ⚽ Ball (loose - only if no one has it) */}
+      {!ballHolder && (
+        <Circle
+          cx={PITCH_WIDTH * scenario.setup.ballPosition.x / 100}
+          cy={PITCH_HEIGHT * scenario.setup.ballPosition.y / 100}
+          r={8}
+          fill="#fff"
+          stroke="#000"
+          strokeWidth={1}
+        />
+      )}
       
       {/* DEBUG: Markera spelarens exakta position */}
       {gameState === 'drawing' && (

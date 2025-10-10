@@ -1,5 +1,6 @@
 import React from 'react';
-import Svg, { Circle, Text as SvgText, G } from 'react-native-svg';
+import Svg, { Circle, Text as SvgText, G, Line } from 'react-native-svg';
+import Ball from './Ball';
 
 export interface PlayerProps {
   x: number; // Position på planen (percentage eller pixels)
@@ -9,6 +10,7 @@ export interface PlayerProps {
   size?: number; // Storlek på spelaren
   isUser?: boolean; // Är detta användarens spelare?
   isOpponent?: boolean; // Är detta en motståndare?
+  hasBall?: boolean; // ⚽ Visar boll bredvid spelaren
 }
 
 /**
@@ -29,13 +31,32 @@ const Player: React.FC<PlayerProps> = ({
   color = '#00B04F',
   size = 12,
   isUser = false,
-  isOpponent = false
+  isOpponent = false,
+  hasBall = false
 }) => {
   // Använd röd färg för motståndare
   const playerColor = isOpponent ? '#FF3B30' : color;
   
+  // Ball offset (boll till höger om spelaren)
+  const ballOffset = size * 1.5;  // 18px för size=12
+  const ballSize = size * 0.75;   // Bollen lite mindre än spelaren
+  
   return (
     <G pointerEvents="none">
+      {/* ⚽ Ball holder ring (subtil guld ring för den som har bollen) */}
+      {hasBall && (
+        <Circle
+          cx={x}
+          cy={y}
+          r={size + 5}
+          fill="none"
+          stroke="#FFD700"
+          strokeWidth={2.5}
+          opacity={0.5}
+          strokeDasharray="4,3"
+        />
+      )}
+      
       {/* Extra ring för användarens spelare */}
       {isUser && (
         <Circle
@@ -71,6 +92,30 @@ const Player: React.FC<PlayerProps> = ({
       >
         {number}
       </SvgText>
+      
+      {/* ⚽ BOLL (visas bredvid spelaren om hasBall=true) */}
+      {hasBall && (
+        <>
+          {/* Subtle connection line */}
+          <Line 
+            x1={x + size} 
+            y1={y} 
+            x2={x + ballOffset - ballSize} 
+            y2={y}
+            stroke="#FFD700"
+            strokeWidth={1.5}
+            opacity={0.3}
+            strokeDasharray="2,2"
+          />
+          
+          {/* Fotboll med realistiskt mönster */}
+          <Ball 
+            x={x + ballOffset} 
+            y={y} 
+            size={ballSize}
+          />
+        </>
+      )}
     </G>
   );
 };
