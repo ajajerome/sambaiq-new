@@ -64,6 +64,14 @@ export class ValidationAI {
         return targetValidation;
       }
       
+      // 3.5. CIRCLE SIZE VALIDATION: För stor/slarvig cirkel? (för theory_practice)
+      if (drawing.type === 'circle') {
+        const circleSizeValidation = this.validateCircleSize(drawing, context);
+        if (!circleSizeValidation.valid) {
+          return circleSizeValidation;
+        }
+      }
+      
       // 4. PATH VALIDATION: Blockerad väg?
       const pathValidation = this.validatePath(drawing, context);
       if (!pathValidation.valid) {
@@ -325,6 +333,79 @@ export class ValidationAI {
     return { valid: true, score: 100, feedback: '' };
   }
   
+  /**
+   * 🎯 Validate circle size (för positioneringsscenarier)
+   * För stor cirkel = slarvig, för liten = okej
+   */
+  private validateCircleSize(
+    drawing: RawDrawing,
+    context: QuestionContext
+  ): ValidationResult {
+    // Bara för theory_practice scenarios
+    if (context.expected_action !== 'positionering' && context.expected_action !== 'move_to_zone') {
+      return { valid: true, score: 100, feedback: '' };
+    }
+    
+    // Beräkna cirkelns radie från path-punkterna
+    const circleRadius = this.calculateCircleRadius(drawing.path);
+    
+    // Hämta target area radius (default 15% om inte specificerad)
+    const targetRadius = context.target_zone && typeof context.target_zone[0] === 'object' && 'radius' in context.target_zone[0]
+      ? (context.target_zone[0] as any).radius
+      : 15; // Default
+    
+    // Max tillåten radie: 2.5x target radius (generös tolerans)
+    const maxAllowedRadius = targetRadius * 2.5;
+    
+    console.log(`🎯 Circle validation: drawn=${circleRadius.toFixed(1)}%, target=${targetRadius}%, max=${maxAllowedRadius.toFixed(1)}%`);
+    
+    if (circleRadius > maxAllowedRadius) {
+      // För stor cirkel - användaren ritar för slarvigt!
+      const feedback = this.getDifficultyAdjustedFeedback(
+        'för_stor_cirkel',
+        context.difficulty_level,
+        context
+      );
+      
+      return {
+        valid: false,
+        score: 40, // Partial credit - de förstod idén
+        issue: 'för_stor_cirkel',
+        feedback: feedback.message,
+        hint: feedback.hint,
+        suggestion: 'Rita en mindre, tightare cirkel där du ska positionera dig. Var mer precis!',
+        show_optimal_path: false,
+        highlight_mistakes: true
+      };
+    }
+    
+    return { valid: true, score: 100, feedback: '' };
+  }
+  
+  /**
+   * Beräkna en cirkels radie från path-punkter
+   */
+  private calculateCircleRadius(path: PercentCoordinate[]): number {
+    if (path.length < 3) {
+      return 0;
+    }
+    
+    // Hitta centrum (medelvärde av alla punkter)
+    const centerX = path.reduce((sum, p) => sum + p.x, 0) / path.length;
+    const centerY = path.reduce((sum, p) => sum + p.y, 0) / path.length;
+    
+    // Beräkna medeldistans från centrum till alla punkter (= radie)
+    const distances = path.map(p => {
+      const dx = p.x - centerX;
+      const dy = p.y - centerY;
+      return Math.sqrt(dx * dx + dy * dy);
+    });
+    
+    const averageRadius = distances.reduce((sum, d) => sum + d, 0) / distances.length;
+    
+    return averageRadius;
+  }
+  
   // ==========================================================================
   // FEEDBACK GENERATION
   // ==========================================================================
@@ -439,6 +520,27 @@ export class ValidationAI {
       };
     }
     
+    if (issue === 'för_stor_cirkel') {
+      if (level <= 'U9') {
+        return {
+          message: '🎯 Din cirkel är för stor! Rita en mindre cirkel.',
+          hint: 'Gör en tight liten cirkel där du ska stå'
+        };
+      }
+      if (level <= 'U12') {
+        return {
+          message: '📐 För stor cirkel – var mer precis!',
+          hint: 'Rita en tightare cirkel runt positionen du vill ha',
+          suggestion: 'Tänk på att vara exakt i din positionering – fotboll handlar om precision!'
+        };
+      }
+      return {
+        message: '⚠️ Cirkelns radie är för stor – positionering kräver precision.',
+        hint: 'Rita en kompakt cirkel som visar exakt var du vill placera dig',
+        suggestion: 'I matchsituationer är exakt positionering avgörande. Var specifik med var du ska stå.'
+      };
+    }
+    
     return { message: 'Försök igen!', hint: '' };
   }
   
@@ -474,6 +576,8 @@ export class ValidationAI {
         return 'För kort! Rita längre.';
       case 'för_lång':
         return 'För långt! Rita kortare.';
+      case 'för_stor_cirkel':
+        return '🎯 Din cirkel är för stor! Rita en mindre, tightare cirkel.';
       default:
         return 'Försök igen!';
     }

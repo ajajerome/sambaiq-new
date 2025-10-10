@@ -237,6 +237,7 @@ export type ValidationIssue =
   | 'utanför_plan'          // Outside pitch
   | 'för_kort'              // Too short
   | 'för_lång'              // Too long
+  | 'för_stor_cirkel'       // Circle too large (sloppy positioning)
   | 'otydlig_ritning'       // Unclear drawing
   | 'fel_riktning';         // Wrong direction
 
