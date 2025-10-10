@@ -26,11 +26,15 @@ import { getZoneFromCoordinates, getZoneCoordinates, getZoneName } from '../../u
 // 🧠 Smart Drawing Engine Integration
 import { smartDrawingEngine } from '../../utils/smartDrawingEngine';
 import { convertPathToDrawingPath, getPlayerContext, updatePlayerProgress } from '../../utils/drawingHelpers';
-import { DetailedResult } from '../../types/smartDrawing';
+import { DetailedResult, DrawingToolType, DrawingLayer } from '../../types/smartDrawing';
 // 🎯 ValidationAI Integration
 import { validationAI } from '../../services/validationAI';
 import { questionGenerationService } from '../../services/questionGenerationService';
 import { QuestionContext, RawDrawing, ValidationResult } from '../../types/questionContext';
+// 🎨 Multi-Step Creative Drawing
+import DrawingToolbar from './DrawingToolbar';
+import { multiStepScenarios, getMultiStepScenario } from '../../data/multiStepScenarios';
+import { validateMultiStepDrawing } from '../../services/multiStepValidationAI';
 // 📱 Responsive layout hook
 import useResponsivePitch from '../../hooks/useResponsivePitch';
 
@@ -71,6 +75,12 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
   const [useValidationAI, setUseValidationAI] = useState<boolean>(true); // ✅ ENABLED by default!
   
+  // 🎨 Multi-Step Creative Drawing state
+  const [multiStepMode, setMultiStepMode] = useState<boolean>(false);
+  const [activeTool, setActiveTool] = useState<DrawingToolType>('running');
+  const [layers, setLayers] = useState<DrawingLayer[]>([]);
+  const [multiStepScenario, setMultiStepScenario] = useState<any>(null);
+  
   // ⚽ Ball animation state
   const [isAnimatingBall, setIsAnimatingBall] = useState(false);
   const ballAnimPosition = useRef(new Animated.ValueXY({
@@ -102,6 +112,17 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     };
     loadUserProfile();
   }, []);
+  
+  // 🎨 Check if this is a multi-step scenario
+  useEffect(() => {
+    const multiScenario = getMultiStepScenario(scenarioId);
+    if (multiScenario) {
+      setMultiStepMode(true);
+      setMultiStepScenario(multiScenario);
+      setActiveTool(multiScenario.expectedSequence[0] || 'running');
+      console.log(`🎨 Multi-Step Mode aktiverat: ${multiScenario.title}`);
+    }
+  }, [scenarioId]);
   
   // 🎯 Generate question context when scenario loads
   useEffect(() => {
@@ -168,6 +189,60 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     
     // Analyze the drawing based on scenario type
     analyzeDrawing(path, type, drawSpeed);
+  };
+  
+  // 🎨 MULTI-STEP: Handle layer completion
+  const handleLayerComplete = (layer: DrawingLayer) => {
+    console.log(`🎨 Layer ${layers.length + 1} complete: ${layer.tool}`);
+    setLayers(prev => [...prev, layer]);
+    
+    // Haptic feedback
+    Vibration.vibrate(30);
+    
+    // Auto-select next tool if available
+    if (multiStepScenario && layers.length < multiStepScenario.expectedSequence.length - 1) {
+      const nextTool = multiStepScenario.expectedSequence[layers.length + 1];
+      setActiveTool(nextTool);
+      console.log(`🎨 Auto-selected next tool: ${nextTool}`);
+    }
+  };
+  
+  // 🎨 MULTI-STEP: Submit and validate
+  const handleMultiStepSubmit = () => {
+    if (!multiStepScenario) return;
+    
+    console.log(`🎨 Validating ${layers.length} layers...`);
+    
+    const result = validateMultiStepDrawing(
+      layers,
+      multiStepScenario.expectedSequence,
+      multiStepScenario.id,
+      multiStepScenario.ageGroup
+    );
+    
+    console.log('🎨 Multi-Step Result:', result);
+    
+    // Show feedback
+    Alert.alert(
+      result.isCorrect ? '🌟 Fantastiskt!' : '🤔 Försök igen!',
+      result.overallFeedback,
+      [
+        {
+          text: 'OK',
+          onPress: () => {
+            if (result.isCorrect) {
+              setGameState('success');
+              // 🎉 Confetti for high scores
+              if (result.creativity.totalScore >= 90 && confettiRef.current) {
+                confettiRef.current?.start();
+              }
+            } else {
+              setGameState('fail');
+            }
+          }
+        }
+      ]
+    );
   };
   
   // ⚽ ANIMATE BALL (runs parallel to validation)
@@ -939,6 +1014,14 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   );
 
   const getInstructionText = () => {
+    // 🎨 Multi-step mode instructions
+    if (multiStepMode && multiStepScenario) {
+      const currentStep = layers.length + 1;
+      const totalSteps = multiStepScenario.expectedSequence.length;
+      return `🎨 Steg ${currentStep}/${totalSteps}: ${multiStepScenario.description}`;
+    }
+    
+    // Legacy mode instructions
     switch (scenario.type) {
       case 'shooting':
         return '🎯 Rita linje från spelare till mål för att skjuta';
@@ -1019,6 +1102,10 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
               height={PITCH_HEIGHT}
               onDrawingComplete={handleDrawingComplete}
               disabled={gameState !== 'drawing'}
+              multiStepMode={multiStepMode}
+              activeTool={activeTool}
+              layers={layers}
+              onLayerComplete={handleLayerComplete}
             />
             
             {/* 3. ⚽ ANIMATED BALL (top layer during animation) */}
@@ -1053,16 +1140,51 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
             )}
           </View>
 
+          {/* 🎨 Multi-Step Drawing Toolbar */}
+          {multiStepMode && gameState === 'drawing' && (
+            <DrawingToolbar
+              activeTool={activeTool}
+              onSelectTool={setActiveTool}
+              disabled={false}
+            />
+          )}
+
           {/* Controls */}
           <View style={styles.controlsContainer}>
-            <TouchableOpacity 
-              style={styles.clearButton} 
-              onPress={clearDrawings}
-              disabled={drawnPaths.length === 0}
-            >
-              <Ionicons name="trash-outline" size={20} color="#fff" />
-              <Text style={styles.buttonText}>Rensa</Text>
-            </TouchableOpacity>
+            {multiStepMode ? (
+              <>
+                <TouchableOpacity 
+                  style={[styles.clearButton, { backgroundColor: '#FF9500' }]}
+                  onPress={() => {
+                    setLayers([]);
+                    setActiveTool(multiStepScenario?.expectedSequence[0] || 'running');
+                  }}
+                >
+                  <Ionicons name="refresh" size={20} color="#fff" style={{ marginRight: 8 }} />
+                  <Text style={styles.buttonText}>Börja om</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity 
+                  style={[styles.clearButton, { backgroundColor: '#34C759', marginLeft: 10 }]}
+                  onPress={handleMultiStepSubmit}
+                  disabled={layers.length === 0}
+                >
+                  <Ionicons name="checkmark" size={20} color="#fff" style={{ marginRight: 8 }} />
+                  <Text style={styles.buttonText}>
+                    Klar! ({layers.length} steg)
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <TouchableOpacity 
+                style={styles.clearButton} 
+                onPress={clearDrawings}
+                disabled={drawnPaths.length === 0}
+              >
+                <Ionicons name="trash-outline" size={20} color="#fff" />
+                <Text style={styles.buttonText}>Rensa</Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* Success Modal */}
