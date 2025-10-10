@@ -1,17 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   SafeAreaView,
   TouchableOpacity,
-  Alert
+  Alert,
+  Animated
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Rect, Circle, Line, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import DrawingCanvas from './DrawingCanvas';
 import QuestionScreen from './QuestionScreen';
 import Player from '../football/Player';
+import Ball from '../football/Ball';
 import { scenarios, ScenarioType } from '../../data/scenarios';
 import PremiumTheme from '../../styles/PremiumTheme';
 import { getUserProfile, teamColorMap } from '../../utils/userProfile';
@@ -63,6 +65,13 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
   const [questionContext, setQuestionContext] = useState<QuestionContext | null>(null);
   const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
   const [useValidationAI, setUseValidationAI] = useState<boolean>(true); // ✅ ENABLED by default!
+  
+  // ⚽ Ball animation state
+  const [isAnimatingBall, setIsAnimatingBall] = useState(false);
+  const ballAnimPosition = useRef(new Animated.ValueXY({
+    x: scenario.setup.ballPosition.x,
+    y: scenario.setup.ballPosition.y
+  })).current;
   
   // Hämta användarprofil
   useEffect(() => {
@@ -138,6 +147,29 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     analyzeDrawing(path, type);
   };
   
+  // ⚽ ANIMATE BALL (runs parallel to validation)
+  const animateBall = (endPoint: { x: number; y: number }): Promise<void> => {
+    return new Promise((resolve) => {
+      setIsAnimatingBall(true);
+      
+      // Convert end point from pixels to percent
+      const endPercent = {
+        x: (endPoint.x / PITCH_WIDTH) * 100,
+        y: (endPoint.y / PITCH_HEIGHT) * 100
+      };
+      
+      // Animate ball from current position to end point
+      Animated.timing(ballAnimPosition, {
+        toValue: endPercent,
+        duration: 800, // 0.8 seconds
+        useNativeDriver: false
+      }).start(() => {
+        setIsAnimatingBall(false);
+        resolve();
+      });
+    });
+  };
+  
   // 🎯 VALIDATION AI VALIDATION (NEW!)
   const runValidationAI = async (path: string, type: 'line' | 'circle' | 'arrow') => {
     if (!questionContext) {
@@ -182,19 +214,25 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       path: pathPercent
     };
     
-    // Validate with ValidationAI
-    console.log('🎯 Running ValidationAI...');
+    // ⚽ Start ball animation + validation in parallel
+    console.log('🎯 Running ValidationAI + Ball Animation...');
+    
+    // Start ball animation (don't await, let it run in parallel)
+    const ballAnimPromise = animateBall(endPoint);
     
     // Get player context for progression
     const playerContext = await getPlayerContext();
     
     // Await the validation result!
-    const result = await validationAI.validate(
+    const validationPromise = validationAI.validate(
       drawing, 
       questionContext, 
       scenario.id,
       playerContext
     );
+    
+    // Wait for BOTH animation and validation to complete
+    const [result] = await Promise.all([validationPromise, ballAnimPromise]);
     
     setValidationResult(result);
     
@@ -203,13 +241,11 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
     console.log('  Score:', result.score);
     console.log('  Feedback:', result.feedback);
     
-    // Show result after brief animation
-    setTimeout(() => {
-      setGameState(result.valid ? 'success' : 'fail');
-      if (!result.valid || result.show_optimal_path) {
-        setShowSolution(true);
-      }
-    }, 1000);
+    // Show result after both complete (no additional delay needed)
+    setGameState(result.valid ? 'success' : 'fail');
+    if (!result.valid || result.show_optimal_path) {
+      setShowSolution(true);
+    }
     
     return result.valid;
   };
@@ -774,8 +810,8 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         />
       ))}
       
-      {/* ⚽ Ball (loose - only if no one has it) */}
-      {!ballHolder && (
+      {/* ⚽ Ball (loose - only if no one has it AND not animating) */}
+      {!ballHolder && !isAnimatingBall && (
         <Circle
           cx={PITCH_WIDTH * scenario.setup.ballPosition.x / 100}
           cy={PITCH_HEIGHT * scenario.setup.ballPosition.y / 100}
@@ -934,6 +970,29 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
               onDrawingComplete={handleDrawingComplete}
               disabled={gameState !== 'drawing'}
             />
+            
+            {/* 3. ⚽ ANIMATED BALL (top layer during animation) */}
+            {isAnimatingBall && (
+              <Animated.View
+                style={[
+                  styles.animatedBall,
+                  {
+                    left: ballAnimPosition.x.interpolate({
+                      inputRange: [0, 100],
+                      outputRange: [0, PITCH_WIDTH]
+                    }),
+                    top: ballAnimPosition.y.interpolate({
+                      inputRange: [0, 100],
+                      outputRange: [0, PITCH_HEIGHT]
+                    })
+                  }
+                ]}
+              >
+                <Svg width={24} height={24}>
+                  <Ball x={12} y={12} size={10} />
+                </Svg>
+              </Animated.View>
+            )}
           </View>
 
           {/* Controls */}
@@ -1170,6 +1229,14 @@ const styles = StyleSheet.create({
     position: 'relative',
     alignSelf: 'center',
     marginVertical: 20,
+  },
+  animatedBall: {
+    position: 'absolute',
+    width: 24,
+    height: 24,
+    marginLeft: -12,  // Center the ball
+    marginTop: -12,
+    zIndex: 1000,  // Above everything
   },
   controlsContainer: {
     flexDirection: 'row',
