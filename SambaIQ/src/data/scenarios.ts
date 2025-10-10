@@ -331,4 +331,14 @@ export const scenarios = {
   }
 };
 
+// 🧠 Import intelligent scenarios
+import { INTELLIGENT_SCENARIOS } from './intelligentScenarios';
+
+// 🎯 Combined scenarios (regular + intelligent)
+export const allScenarios = {
+  ...scenarios,
+  ...INTELLIGENT_SCENARIOS
+};
+
 export type ScenarioType = typeof scenarios[keyof typeof scenarios];
+export type AllScenarioType = typeof allScenarios[keyof typeof allScenarios];

@@ -11,6 +11,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { scenarios as scenariosData } from '../../data/scenarios';
+import { INTELLIGENT_SCENARIOS } from '../../data/intelligentScenarios';
 
 const { width } = Dimensions.get('window');
 
@@ -47,14 +48,15 @@ const PlayScreen: React.FC<PlayScreenProps> = ({ navigation }) => {
     };
   };
 
-  // Organize scenarios by category
-  const allScenariosArray = Object.values(scenariosData).map(convertScenarioToDisplayFormat);
+  // Organize scenarios by category (combining regular + intelligent scenarios)
+  const allScenariosData = { ...scenariosData, ...INTELLIGENT_SCENARIOS };
+  const allScenariosArray = Object.values(allScenariosData).map(convertScenarioToDisplayFormat);
   
   const scenarios = {
     all: allScenariosArray,
-    beginners: allScenariosArray.filter(s => s.ageGroup === '7-9'),
-    intermediate: allScenariosArray.filter(s => s.ageGroup === '10-12'),
-    advanced: allScenariosArray.filter(s => s.ageGroup === '13-16')
+    beginners: allScenariosArray.filter(s => s.ageGroup === '7-9' || s.ageGroup === 'U9'),
+    intermediate: allScenariosArray.filter(s => s.ageGroup === '10-12' || s.ageGroup === 'U13'),
+    advanced: allScenariosArray.filter(s => s.ageGroup === '13-16' || s.ageGroup === 'U15' || s.ageGroup === 'U17')
   };
 
   const categories = [

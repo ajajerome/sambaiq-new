@@ -1089,7 +1089,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
                       {
                         rotate: ballRotation.interpolate({
                           inputRange: [0, 360],
-                          outputRange: ['0deg', '360deg']
+                          outputRange: ['0deg', '-360deg']  // ⚽ Negativ = logisk rotation
                         })
                       }
                     ]
