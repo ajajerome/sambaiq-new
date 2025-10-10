@@ -58,22 +58,30 @@ const createLegacyScenarioFromMultiStep = (multiScenario: any): any => {
   const playerX = Number(userPlayerCoords.x) || 50;
   const playerY = Number(userPlayerCoords.y) || 50;
   
-  // Get teammates and opponents
-  const teammates = multiScenario.pitchContext.playerConfiguration.teammates.map((t: any) => {
+  // Get teammates and opponents (with proper structure)
+  const teammates = multiScenario.pitchContext.playerConfiguration.teammates.map((t: any, index: number) => {
     const coords = getZoneCoordinates(t.zone);
     return {
-      x: Number(coords.x) || 50,
-      y: Number(coords.y) || 50,
-      role: t.role
+      id: `teammate_${index}`,
+      position: {
+        x: Number(coords.x) || 50,
+        y: Number(coords.y) || 50
+      },
+      role: t.role,
+      hasBall: false
     };
   });
   
-  const opponents = multiScenario.pitchContext.playerConfiguration.opponents.map((o: any) => {
+  const opponents = multiScenario.pitchContext.playerConfiguration.opponents.map((o: any, index: number) => {
     const coords = getZoneCoordinates(o.zone);
     return {
-      x: Number(coords.x) || 50,
-      y: Number(coords.y) || 50,
-      role: o.role
+      id: `opponent_${index}`,
+      position: {
+        x: Number(coords.x) || 50,
+        y: Number(coords.y) || 50
+      },
+      role: o.role,
+      hasBall: false
     };
   });
   
