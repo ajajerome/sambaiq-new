@@ -303,11 +303,13 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       path: pathPercent
     };
     
-    // ⚽ Start ball animation + validation in parallel
-    console.log('🎯 Running ValidationAI + Ball Animation...');
+    // ⚽ Start ball animation + validation in parallel (ONLY for shooting/passing!)
+    console.log('🎯 Running ValidationAI...');
     
-    // Start ball animation ALONG PATH (don't await, let it run in parallel)
-    const ballAnimPromise = animateBall(pathPoints);  // ⚽ FOLLOWS DRAWN PATH!
+    // Start ball animation ALONG PATH (ONLY for shooting/passing, NOT for positioning!)
+    const ballAnimPromise = (scenario.type === 'shooting' || scenario.type === 'passing') 
+      ? animateBall(pathPoints) 
+      : Promise.resolve();  // No animation for positioning scenarios
     
     // Get player context for progression
     const playerContext = await getPlayerContext();
@@ -339,20 +341,35 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         y: (centerY / PITCH_HEIGHT) * 100
       };
       
+      console.log('👤 Fade-in player animation:', {
+        centerPixel: { x: centerX, y: centerY },
+        centerPercent,
+        pathPointsLength: pathPoints.length
+      });
+      
       setPlayerFinalPosition(centerPercent);
       
       // Fade in player at drawn position (smooth transition)
+      // Use requestAnimationFrame for smoother animation
       setTimeout(() => {
-        let opacity = 0;
-        const fadeInterval = setInterval(() => {
-          opacity += 0.05;
-          if (opacity >= 1) {
-            opacity = 1;
-            clearInterval(fadeInterval);
+        let progress = 0;
+        const duration = 600; // ms
+        const startTime = Date.now();
+        
+        const fade = () => {
+          const elapsed = Date.now() - startTime;
+          progress = Math.min(elapsed / duration, 1);
+          
+          setPlayerRenderOpacity(progress);
+          console.log(`👤 Fade progress: ${(progress * 100).toFixed(0)}%`);
+          
+          if (progress < 1) {
+            requestAnimationFrame(fade);
           }
-          setPlayerRenderOpacity(opacity);
-        }, 20); // 20ms * 20 steps = 400ms total
-      }, 100); // Small delay to ensure position is updated first
+        };
+        
+        requestAnimationFrame(fade);
+      }, 200); // Small delay to ensure position is updated first
     }
     
     // Show result after both complete (no additional delay needed)
@@ -948,14 +965,14 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
       
       {/* ⚽ Ball (loose - only if no one has it AND not animating) */}
       {!ballHolder && !isAnimatingBall && (
-        <Circle
-          cx={PITCH_WIDTH * scenario.setup.ballPosition.x / 100}
-          cy={PITCH_HEIGHT * scenario.setup.ballPosition.y / 100}
-          r={8}
-          fill="#fff"
-          stroke="#000"
-          strokeWidth={1}
-        />
+      <Circle
+        cx={PITCH_WIDTH * scenario.setup.ballPosition.x / 100}
+        cy={PITCH_HEIGHT * scenario.setup.ballPosition.y / 100}
+        r={8}
+        fill="#fff"
+        stroke="#000"
+        strokeWidth={1}
+      />
       )}
       
       {/* DEBUG: Markera spelarens exakta position */}
@@ -989,28 +1006,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         </>
       )}
       
-      {/* Hint: Target area (synlig under drawing) */}
-      {gameState === 'drawing' && (
-        <>
-          <Circle
-            cx={PITCH_WIDTH * scenario.setup.targetArea.x / 100}
-            cy={PITCH_HEIGHT * scenario.setup.targetArea.y / 100}
-            r={scenario.setup.targetArea.radius * PITCH_WIDTH / 100}
-            fill="rgba(255, 215, 0, 0.2)"
-            stroke="#FFD700"
-            strokeWidth={3}
-            strokeDasharray="5,5"
-            opacity={0.8}
-          />
-          {/* Kryss på målet */}
-          <Circle
-            cx={PITCH_WIDTH * scenario.setup.targetArea.x / 100}
-            cy={PITCH_HEIGHT * scenario.setup.targetArea.y / 100}
-            r={4}
-            fill="#FFD700"
-          />
-        </>
-      )}
+      {/* Target area REMOVED - too easy! */}
       
       {/* User drawings */}
       {drawnPaths.map((drawing, index) => (
@@ -1026,18 +1022,7 @@ const DrawingGameScreen: React.FC<DrawingGameScreenProps> = ({ navigation, route
         />
       ))}
       
-      {/* Target area (when solution is shown) */}
-      {showSolution && (
-        <Circle
-          cx={PITCH_WIDTH * scenario.setup.targetArea.x / 100}
-          cy={PITCH_HEIGHT * scenario.setup.targetArea.y / 100}
-          r={scenario.setup.targetArea.radius * PITCH_WIDTH / 100}
-          fill="rgba(0, 176, 79, 0.3)"
-          stroke="#00B04F"
-          strokeWidth={3}
-          strokeDasharray="5,5"
-        />
-      )}
+      {/* Target area REMOVED from solution too - player must learn by feedback */}
     </Svg>
   );
 
